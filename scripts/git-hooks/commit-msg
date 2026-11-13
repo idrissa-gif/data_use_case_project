@@ -1,0 +1,4 @@
+#!/bin/sh
+# Strip automated co-author / tool attribution lines from commit messages.
+sed -i.bak -E '/^(Co-Authored-By|Generated (with|by)).*/Id; /noreply@anthropic\.com/Id' "$1"
+rm -f "$1.bak"

@@ -18,6 +18,8 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      STREAMING_DB_PASSWORD: ${STREAMING_DB_PASSWORD}
+      LAKE_DB_PASSWORD: ${LAKE_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD}
       INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
@@ -26,6 +28,8 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./db/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./db/postgres/schemas:/schemas:ro
+      - ./db/postgres/seeds:/seeds:ro
       - ./db/postgres/backup:/backup
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER} -d ${POSTGRES_DB}"]
@@ -104,29 +108,30 @@ services:
     networks: [market]
 
   spark-master:
-    image: bitnami/spark:3.5
-    environment:
-      SPARK_MODE: master
+    image: apache/spark:3.5.3
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
     ports: ["8080:8080"]
     networks: [market]
 
   spark-worker:
-    image: bitnami/spark:3.5
+    image: apache/spark:3.5.3
+    restart: unless-stopped
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
     environment:
-      SPARK_MODE: worker
-      SPARK_MASTER_URL: spark://spark-master:7077
-      SPARK_WORKER_MEMORY: 2G
-      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_MEMORY: 3G
+      SPARK_WORKER_CORES: 4
     depends_on: [spark-master]
     networks: [market]
 
   # Jobs Spark Structured Streaming (alertes de rupture, fenêtres de commandes, paniers abandonnés)
   stream-stock-alerts:
-    image: bitnami/spark:3.5
+    image: apache/spark:3.5.3
+    user: root
     restart: unless-stopped
     env_file: .env
     command: >
-      spark-submit --master spark://spark-master:7077
+      /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/ivy --conf spark.cores.max=1 --conf spark.executor.memory=512m --conf spark.driver.memory=512m
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,org.postgresql:postgresql:42.7.3
       /app/stock_alerts/job.py
     volumes:
@@ -139,11 +144,12 @@ services:
     networks: [market]
 
   stream-orders-window:
-    image: bitnami/spark:3.5
+    image: apache/spark:3.5.3
+    user: root
     restart: unless-stopped
     env_file: .env
     command: >
-      spark-submit --master spark://spark-master:7077
+      /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/ivy --conf spark.cores.max=1 --conf spark.executor.memory=512m --conf spark.driver.memory=512m
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,org.postgresql:postgresql:42.7.3
       /app/orders_window/job.py
     volumes:
@@ -156,11 +162,12 @@ services:
     networks: [market]
 
   stream-abandoned-cart:
-    image: bitnami/spark:3.5
+    image: apache/spark:3.5.3
+    user: root
     restart: unless-stopped
     env_file: .env
     command: >
-      spark-submit --master spark://spark-master:7077
+      /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/ivy --conf spark.cores.max=1 --conf spark.executor.memory=512m --conf spark.driver.memory=512m
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,org.postgresql:postgresql:42.7.3
       /app/abandoned_cart/job.py
     volumes:
@@ -203,11 +210,12 @@ services:
     networks: [market]
 
   lakehouse-ingest-stream:
-    image: bitnami/spark:3.5
+    build: ./lakehouse
+    user: root
     restart: unless-stopped
     env_file: .env
     command: >
-      spark-submit --master spark://spark-master:7077
+      /opt/spark/bin/spark-submit --master spark://spark-master:7077 --conf spark.jars.ivy=/tmp/ivy --conf spark.cores.max=1 --conf spark.executor.memory=512m --conf spark.driver.memory=512m
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,io.delta:delta-spark_2.12:3.2.0,org.apache.hadoop:hadoop-aws:3.3.4
       /app/ingestion/streaming/kafka_to_raw.py
     volumes:
@@ -217,6 +225,22 @@ services:
       minio-init: { condition: service_completed_successfully }
       kafka-init: { condition: service_completed_successfully }
       spark-worker: { condition: service_started }
+    networks: [market]
+
+  # One-shot batch pipeline: docker compose run --rm lakehouse-batch   (or: make lake-batch)
+  lakehouse-batch:
+    build: ./lakehouse
+    user: root
+    profiles: ["batch"]
+    env_file: .env
+    environment:
+      MONGO_HOST: mongo
+    entrypoint: ["/bin/bash", "/app/run_batch.sh"]
+    volumes: ["./lakehouse:/app:ro", "./streaming/checkpoints:/checkpoints"]
+    depends_on:
+      minio-init: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      mongo: { condition: service_healthy }
     networks: [market]
 
   # ───────────── Volet 3 : microservices & API ─────────────

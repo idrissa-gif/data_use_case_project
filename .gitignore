@@ -7,3 +7,10 @@ node_modules/
 streaming/checkpoints/*
 !streaming/checkpoints/.gitkeep
 *.docx
+
+# local tooling
+.claude/
+CLAUDE.md
+.cursor/
+.aider*
+*.dump
