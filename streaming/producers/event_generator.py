@@ -37,9 +37,10 @@ def producer():
                 bootstrap_servers=BOOTSTRAP,
                 value_serializer=lambda v: json.dumps(v).encode(),
                 key_serializer=lambda k: k.encode(),
-                acks="all", enable_idempotence=True, linger_ms=20,
+                acks="all", retries=5, linger_ms=20,
             )
-        except Exception:
+        except Exception as exc:
+            print("Kafka not ready:", repr(exc), flush=True)
             time.sleep(2)
     raise RuntimeError("Kafka unreachable")
 
