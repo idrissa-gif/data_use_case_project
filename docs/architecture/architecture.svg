@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1010" viewBox="0 0 1600 1010" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+<style>.t{font-size:14px;font-weight:700;fill:#0f172a}.s{font-size:11.5px;fill:#475569}.lb{font-size:12px;font-weight:700;fill:#64748b;letter-spacing:1.2px}.h{font-size:26px;font-weight:700;fill:#0f172a}</style></defs>
+<rect width="1600" height="1010" fill="#f8fafc"/>
+<text x="20" y="1000" class="s">Market – Smart Inventory Management · target architecture</text>
+<rect x="20" y="20" width="1260" height="120" rx="14" fill="#eef2ff" stroke="#cbd5e1"/>
+<text x="38" y="42" class="lb">5 · CONSUMERS</text>
+<rect x="300" y="55" width="320" height="65" rx="9" fill="#fff" stroke="#475569" stroke-width="1.5"/>
+<text x="460.0" y="83.5" class="t" text-anchor="middle">Frontend dashboard</text>
+<text x="460.0" y="100.5" class="s" text-anchor="middle">Overview · Orders · Catalog · Logistics · Observability</text>
+<rect x="700" y="55" width="320" height="65" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="860.0" y="83.5" class="t" text-anchor="middle">BI / marketing / logistics teams</text>
+<text x="860.0" y="100.5" class="s" text-anchor="middle">API access by role (RBAC)</text>
+<rect x="20" y="170" width="1260" height="210" rx="14" fill="#ecfeff" stroke="#cbd5e1"/>
+<text x="38" y="192" class="lb">4 · SERVICES &amp; APIs  (Volet 3)</text>
+<rect x="60" y="205" width="1160" height="48" rx="9" fill="#cffafe" stroke="#0e7490" stroke-width="1.5"/>
+<text x="640.0" y="234.0" class="t" text-anchor="middle">API Gateway – Kong  ·  JWT check · rate limit · /v1 versioning</text>
+<rect x="75" y="290" width="210" height="70" rx="9" fill="#fff" stroke="#0e7490" stroke-width="1.5"/>
+<text x="180.0" y="321.0" class="t" text-anchor="middle">catalog</text>
+<text x="180.0" y="338.0" class="s" text-anchor="middle">GraphQL · MongoDB</text>
+<rect x="305" y="290" width="210" height="70" rx="9" fill="#fff" stroke="#0e7490" stroke-width="1.5"/>
+<text x="410.0" y="321.0" class="t" text-anchor="middle">auth</text>
+<text x="410.0" y="338.0" class="s" text-anchor="middle">REST · JWT + RBAC</text>
+<rect x="535" y="290" width="210" height="70" rx="9" fill="#fff" stroke="#0e7490" stroke-width="1.5"/>
+<text x="640.0" y="321.0" class="t" text-anchor="middle">orders</text>
+<text x="640.0" y="338.0" class="s" text-anchor="middle">REST · Saga orchestrator</text>
+<rect x="765" y="290" width="210" height="70" rx="9" fill="#fff" stroke="#0e7490" stroke-width="1.5"/>
+<text x="870.0" y="321.0" class="t" text-anchor="middle">inventory</text>
+<text x="870.0" y="338.0" class="s" text-anchor="middle">REST · reserve / release</text>
+<rect x="995" y="290" width="210" height="70" rx="9" fill="#fff" stroke="#0e7490" stroke-width="1.5"/>
+<text x="1100.0" y="321.0" class="t" text-anchor="middle">payments</text>
+<text x="1100.0" y="338.0" class="s" text-anchor="middle">REST · refuses > 200 €</text>
+<polyline points="460,120 460,205" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="860,120 860,205" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="180,253 180,290" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="410,253 410,290" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="640,253 640,290" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="870,253 870,290" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="1100,253 1100,290" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="20" y="410" width="1260" height="230" rx="14" fill="#f0fdf4" stroke="#cbd5e1"/>
+<text x="38" y="432" class="lb">3 · STORAGE  (Volet 1 + 2)</text>
+<rect x="60" y="445" width="200" height="170" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="160.0" y="526.0" class="t" text-anchor="middle">MongoDB</text>
+<text x="160.0" y="543.0" class="s" text-anchor="middle">catalog collection</text>
+<text x="160.0" y="557.0" class="s" text-anchor="middle">flexible product</text>
+<text x="160.0" y="571.0" class="s" text-anchor="middle">attributes</text>
+<rect x="280" y="445" width="330" height="170" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="445.0" y="526.0" class="t" text-anchor="middle">PostgreSQL</text>
+<text x="445.0" y="543.0" class="s" text-anchor="middle">schemas: orders · inventory</text>
+<text x="445.0" y="557.0" class="s" text-anchor="middle">payments · auth</text>
+<text x="445.0" y="571.0" class="s" text-anchor="middle">1 role per service</text>
+<text x="445.0" y="585.0" class="s" text-anchor="middle">indexes · partitioning · backups</text>
+<rect x="640" y="445" width="580" height="170" rx="9" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="930" y="468" class="t" text-anchor="middle">Lakehouse – MinIO + Delta Lake + Spark</text>
+<rect x="655" y="500" width="126" height="70" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+<text x="718.0" y="531.0" class="t" text-anchor="middle">raw</text>
+<text x="718.0" y="548.0" class="s" text-anchor="middle">as received</text>
+<polyline points="781,535 797,535" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="797" y="500" width="126" height="70" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+<text x="860.0" y="531.0" class="t" text-anchor="middle">staging</text>
+<text x="860.0" y="548.0" class="s" text-anchor="middle">PII pseudonymised</text>
+<polyline points="923,535 939,535" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="939" y="500" width="126" height="70" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+<text x="1002.0" y="531.0" class="t" text-anchor="middle">curated</text>
+<text x="1002.0" y="548.0" class="s" text-anchor="middle">quality checked</text>
+<polyline points="1065,535 1081,535" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="1081" y="500" width="126" height="70" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+<text x="1144.0" y="531.0" class="t" text-anchor="middle">consumption</text>
+<text x="1144.0" y="548.0" class="s" text-anchor="middle">BI-ready</text>
+<text x="930" y="595" class="s" text-anchor="middle">Delta time-travel · data catalog · automatic quality rules</text>
+<polyline points="235,360 235,445" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="410,360 410,445" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="640,360 640,422 500,422 500,445" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="870,360 870,422 640,422" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polyline points="1100,360 1100,422 870,422" fill="none" stroke="#334155" stroke-width="1.8"/>
+<rect x="20" y="670" width="1260" height="170" rx="14" fill="#fff7ed" stroke="#cbd5e1"/>
+<text x="38" y="692" class="lb">2 · INGESTION &amp; STREAMING  (Volet 4)</text>
+<rect x="60" y="705" width="500" height="100" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="310.0" y="751.0" class="t" text-anchor="middle">Apache Kafka (KRaft)</text>
+<text x="310.0" y="768.0" class="s" text-anchor="middle">topics: clicks · orders · payments · stock · deliveries</text>
+<text x="310.0" y="782.0" class="s" text-anchor="middle">partitioned by warehouse_id</text>
+<rect x="600" y="705" width="300" height="100" rx="9" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="750.0" y="751.0" class="t" text-anchor="middle">Spark Structured Streaming</text>
+<text x="750.0" y="768.0" class="s" text-anchor="middle">1-min sliding windows · watermark</text>
+<text x="750.0" y="782.0" class="s" text-anchor="middle">state · checkpoints · exactly-once</text>
+<rect x="940" y="705" width="280" height="100" rx="9" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="1080.0" y="751.0" class="t" text-anchor="middle">Real-time alerts</text>
+<text x="1080.0" y="768.0" class="s" text-anchor="middle">stock-out risk · payment failure</text>
+<text x="1080.0" y="782.0" class="s" text-anchor="middle">order spike · abandoned cart</text>
+<text x="1080.0" y="796.0" class="s" text-anchor="middle">warehouse fill > 90 %</text>
+<polyline points="560,755 600,755" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="900,755 940,755" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="500,705 500,655 700,655 700,570" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="520" y="649" class="s" fill="#334155">stream to raw</text>
+<rect x="20" y="870" width="1260" height="110" rx="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="38" y="892" class="lb">1 · SOURCES</text>
+<rect x="60" y="905" width="270" height="60" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="195.0" y="931.0" class="t" text-anchor="middle">Clicks &amp; searches</text>
+<text x="195.0" y="948.0" class="s" text-anchor="middle">web / app events</text>
+<rect x="356" y="905" width="270" height="60" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="491.0" y="931.0" class="t" text-anchor="middle">Orders</text>
+<text x="491.0" y="948.0" class="s" text-anchor="middle">orders service</text>
+<rect x="652" y="905" width="270" height="60" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="787.0" y="931.0" class="t" text-anchor="middle">Payments</text>
+<text x="787.0" y="948.0" class="s" text-anchor="middle">payment events</text>
+<rect x="948" y="905" width="270" height="60" rx="9" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="1083.0" y="931.0" class="t" text-anchor="middle">Stock &amp; deliveries</text>
+<text x="1083.0" y="948.0" class="s" text-anchor="middle">warehouse systems</text>
+<polyline points="195,905 195,855 1083,855" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polyline points="491,905 491,855" fill="none" stroke="#334155" stroke-width="1.8"/><polyline points="787,905 787,855" fill="none" stroke="#334155" stroke-width="1.8"/><polyline points="1083,905 1083,855" fill="none" stroke="#334155" stroke-width="1.8"/>
+<polyline points="300,855 300,805" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="1220,775 1262,775 1262,222 1220,222" fill="none" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="1220,560 1242,560 1242,238 1220,238" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1268" y="500" class="s" fill="#b91c1c" transform="rotate(-90 1268 500)">alerts via API</text>
+<text x="1238" y="500" class="s" fill="#15803d" transform="rotate(-90 1238 500)">aggregates</text>
+<rect x="1310" y="170" width="270" height="670" rx="14" fill="#faf5ff" stroke="#cbd5e1"/>
+<text x="1328" y="192" class="lb">OBSERVABILITY</text>
+<rect x="1330" y="230" width="230" height="80" rx="9" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+<text x="1445.0" y="266.0" class="t" text-anchor="middle">OpenTelemetry</text>
+<text x="1445.0" y="283.0" class="s" text-anchor="middle">traces · logs · collector</text>
+<rect x="1330" y="390" width="230" height="80" rx="9" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+<text x="1445.0" y="426.0" class="t" text-anchor="middle">Prometheus</text>
+<text x="1445.0" y="443.0" class="s" text-anchor="middle">metrics · alert rules</text>
+<text x="1445.0" y="457.0" class="s" text-anchor="middle">Kafka lag exporter</text>
+<rect x="1330" y="550" width="230" height="80" rx="9" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+<text x="1445.0" y="586.0" class="t" text-anchor="middle">Grafana</text>
+<text x="1445.0" y="603.0" class="s" text-anchor="middle">service health · latency</text>
+<text x="1445.0" y="617.0" class="s" text-anchor="middle">error rate · Kafka lag</text>
+<polyline points="1445,310 1445,390" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<polyline points="1445,470 1445,550" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="1445" y="680" class="s" text-anchor="middle">every service exports</text><text x="1445" y="696" class="s" text-anchor="middle">metrics, traces and logs;</text><text x="1445" y="712" class="s" text-anchor="middle">Kafka lag is scraped too</text>
+<polyline points="1220,325 1330,270" fill="none" stroke="#7e22ce" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<polyline points="1220,755 1290,755 1290,445 1330,430" fill="none" stroke="#7e22ce" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="20" y="1000" class="s"></text></svg>

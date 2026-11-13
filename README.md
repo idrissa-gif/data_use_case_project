@@ -4,6 +4,8 @@ End-to-end data platform for **Market**, a fictional e-commerce retailer. Goal: 
 
 ## Architecture
 
+![Target architecture](docs/architecture/architecture.png)
+
 Five stacked layers: sources → ingestion/streaming → storage → services & APIs → consumers.
 
 ```mermaid
