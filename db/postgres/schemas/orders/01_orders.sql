@@ -33,7 +33,7 @@ BEGIN
 END $$;
 
 SELECT create_month_partition(EXTRACT(YEAR FROM d)::int, EXTRACT(MONTH FROM d)::int)
-FROM generate_series(date_trunc('month', now()) - INTERVAL '5 months',
+FROM generate_series(date_trunc('month', now()) - INTERVAL '13 months',
                      date_trunc('month', now()) + INTERVAL '2 months', INTERVAL '1 month') AS d;
 
 CREATE INDEX idx_orders_customer ON orders (customer_id, created_at DESC);

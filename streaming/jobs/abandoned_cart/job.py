@@ -12,7 +12,7 @@ from pyspark.sql import functions as F  # noqa: E402
 from common.spark_common import (PG_PASSWORD, PG_URL, PG_USER, _execute, checkpoint, read_topic,  # noqa: E402
                                  spark_session)
 
-GAP = os.getenv("CART_SESSION_GAP", "2 minutes")
+GAP = os.getenv("CART_SESSION_GAP", "30 minutes")  # brief: 30 min session window; lower it for a quick demo
 spark = spark_session("abandoned-cart")
 
 sessions = (read_topic(spark, "clicks").withWatermark("event_ts", "1 minute")
