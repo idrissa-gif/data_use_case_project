@@ -1,4 +1,4 @@
-// Catalog database. Products come from the real-data sample (scripts/prepare_dataset.py), mounted at /data.
+// Catalog database. Products come from the real-data sample (scripts/prepare_dataset.py), mounted at /seed.
 // Attributes differ per category (color, capacity_ml, min_age_years...), hence a document store.
 // product_id (P001..P300) is the link to PostgreSQL inventory.stock; no cross-store foreign key.
 const catalog = db.getSiblingDB('catalog');
@@ -20,7 +20,7 @@ catalog.products.createIndex({ product_id: 1 }, { unique: true });
 catalog.products.createIndex({ category: 1, price_cents: 1 });
 catalog.products.createIndex({ name: 'text' });
 
-const products = JSON.parse(cat('/data/products.json')).map(p => ({
+const products = JSON.parse(require('fs').readFileSync('/seed/products.json', 'utf8')).map(p => ({
   product_id: p.product_id, name: p.name, category: p.category,
   price_cents: NumberInt(p.price_cents), attributes: p.attributes, created_at: new Date()
 }));

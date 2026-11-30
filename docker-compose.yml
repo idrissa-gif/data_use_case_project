@@ -1,13 +1,15 @@
 name: market-platform
 
+# Microservices get only the variables they need (no env_file: a service never sees another one's password).
 x-service: &service
   restart: unless-stopped
-  env_file: .env
   networks: [market]
   depends_on:
     postgres: { condition: service_healthy }
 
-x-otel: &otel
+x-service-env: &service-env
+  JWT_SECRET: ${JWT_SECRET}
+  KAFKA_BOOTSTRAP: kafka:9092
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
 
 services:
@@ -45,10 +47,12 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_CATALOG_PASSWORD: ${MONGO_CATALOG_PASSWORD}
+      MONGO_LAKE_PASSWORD: ${MONGO_LAKE_PASSWORD}
     volumes:
       - mongo_data:/data/db
       - ./db/mongo/init:/docker-entrypoint-initdb.d:ro
-      - ./data/sample:/data:ro
+      - ./data/sample:/seed:ro   # not /data: the data volume is mounted at /data/db and needs a writable parent
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
@@ -251,54 +255,93 @@ services:
   auth:
     <<: *service
     build: ./services/auth
-    environment: { <<: *otel, OTEL_SERVICE_NAME: auth }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: auth
+      DB_USER: auth_svc
+      DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:-}
     expose: ["8000"]
 
   orders:
     <<: *service
     build: ./services/orders
-    environment: { <<: *otel, OTEL_SERVICE_NAME: orders }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: orders
+      DB_USER: orders_svc
+      DB_PASSWORD: ${ORDERS_DB_PASSWORD}
     expose: ["8000"]
     depends_on:
       postgres: { condition: service_healthy }
-      inventory: { condition: service_started }
-      payments: { condition: service_started }
-      catalog: { condition: service_started }
+      inventory: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      catalog: { condition: service_healthy }
 
   inventory:
     <<: *service
     build: ./services/inventory
-    environment: { <<: *otel, OTEL_SERVICE_NAME: inventory }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: inventory
+      DB_USER: inventory_svc
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
     expose: ["8000"]
 
   payments:
     <<: *service
     build: ./services/payments
-    environment: { <<: *otel, OTEL_SERVICE_NAME: payments }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: payments
+      DB_USER: payments_svc
+      DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
     expose: ["8000"]
 
   catalog:
     <<: *service
     build: ./services/catalog
-    environment: { <<: *otel, OTEL_SERVICE_NAME: catalog }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: catalog
+      MONGO_CATALOG_PASSWORD: ${MONGO_CATALOG_PASSWORD}
     expose: ["8000"]
     depends_on:
       mongo: { condition: service_healthy }
 
+  # Single entry point. The JWT secret is injected at start-up (render-and-start.sh), never committed.
   gateway:
     image: kong:3.7
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/kong/render-and-start.sh"]
     environment:
       KONG_DATABASE: "off"
-      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
       KONG_PROXY_LISTEN: 0.0.0.0:8000
-      KONG_ADMIN_LISTEN: 127.0.0.1:8001
+      KONG_STATUS_LISTEN: 0.0.0.0:8100
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      # Docker's DNS answers with a 600 s TTL: when a service container is recreated it gets a new IP,
+      # and with the default cache Kong keeps sending its traffic to the old IP (possibly another service).
+      KONG_DNS_VALID_TTL: 5
+      KONG_DNS_STALE_TTL: 5
       JWT_SECRET: ${JWT_SECRET}
-    volumes: [./gateway/kong/kong.yml:/kong/kong.yml:ro]
+    volumes: [./gateway/kong:/kong:ro]
     ports: ["8000:8000"]
-    depends_on: [auth, orders, inventory, payments, catalog]
+    depends_on:
+      auth: { condition: service_healthy }
+      orders: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      catalog: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks: [market]
 
+  # 5-tab UI; nginx forwards /v1/* to the gateway (the UI never calls a service directly).
   frontend:
     build: ./frontend
     restart: unless-stopped
@@ -312,6 +355,15 @@ services:
     restart: unless-stopped
     command: ["--config=/etc/otel/otel-collector.yml"]
     volumes: [./observability/otel/otel-collector.yml:/etc/otel/otel-collector.yml:ro]
+    depends_on: [jaeger]
+    networks: [market]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["16686:16686"]
     networks: [market]
 
   prometheus:
@@ -330,6 +382,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
