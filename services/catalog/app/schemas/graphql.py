@@ -2,6 +2,7 @@
 from datetime import datetime
 
 import strawberry
+from strawberry.extensions import MaxAliasesLimiter, MaxTokensLimiter, QueryDepthLimiter
 from strawberry.permission import BasePermission
 from strawberry.scalars import JSON
 from strawberry.types import Info
@@ -108,4 +109,7 @@ class Mutation:
         return _run(_svc(info).delete, product_id)
 
 
-schema = strawberry.Schema(query=Query, mutation=Mutation)
+# Bound the cost of a single request: aliasing `products(limit: 200)` 100 times or deeply nested
+# queries would otherwise bypass the per-field limits.
+schema = strawberry.Schema(query=Query, mutation=Mutation, extensions=[
+    QueryDepthLimiter(max_depth=6), MaxAliasesLimiter(max_alias_count=10), MaxTokensLimiter(max_token_count=1000)])

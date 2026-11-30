@@ -55,3 +55,9 @@ def test_contract_file_matches_the_implementation():
     contract = Path(__file__).parents[1] / "contracts" / "schema.graphql"
     body = "\n".join(line for line in contract.read_text().splitlines() if not line.startswith("#")).strip()
     assert body == schema.as_str().strip(), "contracts/schema.graphql is out of date"
+
+
+def test_alias_flooding_is_refused(client):
+    query = "{ " + " ".join(f"a{i}: products(limit: 200) {{ total }}" for i in range(20)) + " }"
+    r = gql(client, query)
+    assert r.json().get("data") is None and r.json()["errors"]
