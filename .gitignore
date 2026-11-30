@@ -18,3 +18,7 @@ CLAUDE.md
 # raw dataset (downloaded by scripts/prepare_dataset.py)
 data/raw/
 frontend/dist/
+
+# local test artefacts
+.playwright-mcp/
+.venv/

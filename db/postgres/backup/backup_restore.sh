@@ -2,7 +2,7 @@
 # Backup + restore test: dump -> restore into a scratch database -> compare row counts.
 # Usage: db/postgres/backup/backup_restore.sh   (run from the repo root, stack up)
 set -euo pipefail
-COMPOSE="docker compose"
+COMPOSE="${COMPOSE:-docker compose}"
 STAMP=$(date +%Y%m%d_%H%M%S)
 FILE="/backup/market_${STAMP}.dump"
 PSQL="$COMPOSE exec -T postgres psql -U ${POSTGRES_ADMIN_USER:-postgres} -tA"

@@ -1,0 +1,95 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  services:
+    name: unit tests – ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [auth, orders, inventory, payments, catalog]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/${{ matrix.service }}/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check --config ../../ruff.toml .
+      - run: pytest -q   # unit tests + contract drift check
+
+  streaming:
+    name: event contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install kafka-python-ng==2.2.3 jsonschema==4.23.0 pytest==8.3.3
+      - run: pytest -q streaming/tests
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  config:
+    name: platform configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose file
+        run: cp .env.example .env && docker compose config -q
+      - name: Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/observability:/o:ro" --entrypoint /bin/sh prom/prometheus:v2.54.1 -c \
+            "sed 's#/etc/prometheus/rules.yml#/o/alerting/rules.yml#' /o/prometheus/prometheus.yml > /tmp/p.yml \
+             && promtool check config /tmp/p.yml && promtool check rules /o/alerting/rules.yml"
+      - name: OpenTelemetry collector config
+        run: docker run --rm -v "$PWD/observability/otel:/o:ro" otel/opentelemetry-collector-contrib:0.108.0 validate --config=/o/otel-collector.yml
+      - name: Kong declarative config
+        run: |
+          docker run --rm -e KONG_DATABASE=off -v "$PWD/gateway/kong:/kong:ro" --entrypoint /bin/sh kong:3.7 -c \
+            "sed 's/__JWT_SECRET__/ci-secret-ci-secret/' /kong/kong.template.yml > /tmp/k.yml && kong config parse /tmp/k.yml"
+
+  integration:
+    name: integration + e2e (through the gateway)
+    needs: [services, frontend, config]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: start databases, services and gateway
+        run: |
+          sed "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 24)/" .env.example > .env
+          docker compose up -d --build --wait postgres mongo auth orders inventory payments catalog gateway
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r tests/requirements.txt
+      - run: cd tests && pytest -v
+        env:
+          DEMO_USERS_PASSWORD: change_me
+      - name: logs on failure
+        if: failure()
+        run: docker compose logs --tail=200 auth orders inventory payments catalog gateway
+      - name: stop
+        if: always()
+        run: docker compose down --volumes
