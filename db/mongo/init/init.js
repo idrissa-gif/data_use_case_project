@@ -26,6 +26,13 @@ const products = JSON.parse(cat('/data/products.json')).map(p => ({
 }));
 catalog.products.insertMany(products);
 
-// Least privilege: the catalog service only reads/writes its own database.
-const pw = process.env.MONGO_CATALOG_PASSWORD || process.env.MONGO_INITDB_ROOT_PASSWORD;
-catalog.createUser({ user: 'catalog_svc', pwd: pw, roles: [{ role: 'readWrite', db: 'catalog' }] });
+// Least privilege: one user per consumer, never the root password.
+//  - catalog_svc: the catalog microservice reads/writes its own database only
+//  - lake_ro: the lakehouse batch ingestion only reads the catalog
+function requireEnv(name) {
+  const v = process.env[name];
+  if (!v) { throw new Error(name + ' must be set (see .env.example)'); }
+  return v;
+}
+catalog.createUser({ user: 'catalog_svc', pwd: requireEnv('MONGO_CATALOG_PASSWORD'), roles: [{ role: 'readWrite', db: 'catalog' }] });
+catalog.createUser({ user: 'lake_ro', pwd: requireEnv('MONGO_LAKE_PASSWORD'), roles: [{ role: 'read', db: 'catalog' }] });
