@@ -1,0 +1,55 @@
+# Catalog service contract (served at POST /v1/graphql through the gateway).
+# Regenerate: python -c 'from app.schemas.graphql import schema; print(schema.as_str())'
+# Mutations require role catalog_manager or admin; errors carry extensions.code (same codes as REST).
+
+"""Date with time (isoformat)"""
+scalar DateTime
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
+
+type Mutation {
+  createProduct(input: ProductInput!): Product!
+  updateProduct(productId: String!, input: ProductUpdateInput!): Product!
+  deleteProduct(productId: String!): Boolean!
+}
+
+type Product {
+  productId: String!
+  name: String!
+  category: String!
+  priceCents: Int!
+  attributes: JSON!
+  createdAt: DateTime
+}
+
+input ProductInput {
+  productId: String!
+  name: String!
+  category: String!
+  priceCents: Int!
+  attributes: JSON = null
+}
+
+type ProductPage {
+  items: [Product!]!
+  total: Int!
+}
+
+input ProductUpdateInput {
+  name: String = null
+  category: String = null
+  priceCents: Int = null
+  attributes: JSON = null
+}
+
+type Query {
+  products(category: String = null, search: String = null, minPrice: Int = null, maxPrice: Int = null, limit: Int! = 50, offset: Int! = 0): ProductPage!
+  product(productId: String!): Product
+
+  """Batch lookup used by the orders service to price an order"""
+  productsByIds(ids: [String!]!): [Product!]!
+  categories: [String!]!
+}
