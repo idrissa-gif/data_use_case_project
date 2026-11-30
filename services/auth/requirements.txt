@@ -9,6 +9,7 @@ opentelemetry-sdk==1.27.0
 opentelemetry-exporter-otlp-proto-grpc==1.27.0
 opentelemetry-instrumentation-fastapi==0.48b0
 opentelemetry-instrumentation-httpx==0.48b0
+setuptools==75.1.0  # pkg_resources, needed by the OTel instrumentations (absent from python:slim)
 kafka-python-ng==2.2.3
 SQLAlchemy==2.0.35
 psycopg[binary]==3.2.3

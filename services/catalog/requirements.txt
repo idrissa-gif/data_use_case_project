@@ -9,6 +9,7 @@ opentelemetry-sdk==1.27.0
 opentelemetry-exporter-otlp-proto-grpc==1.27.0
 opentelemetry-instrumentation-fastapi==0.48b0
 opentelemetry-instrumentation-httpx==0.48b0
+setuptools==75.1.0  # pkg_resources, needed by the OTel instrumentations (absent from python:slim)
 pymongo==4.8.0
 strawberry-graphql[fastapi]==0.243.1
 graphql-core==3.2.5
