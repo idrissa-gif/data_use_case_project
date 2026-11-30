@@ -1,0 +1,86 @@
+groups:
+  - name: availability
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"services|gateway"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.service }}{{ $labels.instance }} is down"
+          description: Prometheus cannot scrape it for 1 minute; requests through the gateway fail with 5xx.
+
+  - name: api
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum by (service) (rate(http_requests_total{job="services", status=~"5.."}[5m]))
+            / sum by (service) (rate(http_requests_total{job="services"}[5m])) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: more than 5 % of requests fail with 5xx"
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket{job="services"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.service }}: p95 latency above 1 s"
+      - alert: GatewayRejectingRequests
+        expr: sum(rate(kong_http_requests_total{code=~"429|5.."}[5m])) / sum(rate(kong_http_requests_total[5m])) > 0.10
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 10 % of gateway responses are 429 or 5xx
+
+  - name: business
+    rules:
+      - alert: PaymentFailureRateHigh
+        expr: |
+          sum(rate(payments_total{status="failed"}[10m])) / sum(rate(payments_total[10m])) > 0.25
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: More than 25 % of payments fail
+      - alert: SagaCompensationsSpike
+        expr: sum(increase(saga_compensations_total[10m])) > 20
+        labels: {severity: warning}
+        annotations:
+          summary: Many orders had their stock released (payment failures or payments down)
+      - alert: CircuitBreakerOpen
+        expr: max by (target) (circuit_breaker_open) == 1
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "orders -> {{ $labels.target }} circuit is open: orders fail fast with 503"
+      - alert: StockReservationsRejected
+        expr: sum(increase(stock_reservations_total{result="rejected"}[15m])) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: Orders are refused for insufficient stock, replenishment needed
+
+  - name: kafka
+    rules:
+      - alert: KafkaBrokerDown
+        expr: kafka_brokers < 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: No Kafka broker available; streaming alerts and lakehouse ingestion are stopped
+      - alert: KafkaNoOrderEvents
+        expr: sum(increase(kafka_topic_partition_current_offset{topic="orders"}[5m])) == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: No new event on topic orders for 5 minutes (generator or services stopped)
+      - alert: KafkaConsumerLagHigh
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag) > 1000
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Consumer group {{ $labels.consumergroup }} is more than 1000 messages behind on {{ $labels.topic }}"
+      - alert: EventPublishFailures
+        expr: sum by (topic) (increase(events_publish_failed_total[5m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Services cannot publish to Kafka topic {{ $labels.topic }}"
