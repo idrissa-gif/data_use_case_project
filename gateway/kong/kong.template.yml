@@ -1,7 +1,8 @@
 # Kong API gateway (DB-less). Single entry point: http://localhost:8000
 # - JWT check on every business route (401 when missing/invalid); each service then checks the role (403)
 # - versioned paths /v1, rate limiting, CORS for the frontend, X-Request-ID propagation, Prometheus metrics
-# __JWT_SECRET__ is replaced at start-up by render-and-start.sh from the JWT_SECRET environment variable.
+# TEMPLATE: never load this file directly. render-and-start.sh replaces __JWT_SECRET__ with the JWT_SECRET
+# environment variable and refuses to start if the substitution did not happen.
 _format_version: "3.0"
 _transform: true
 
