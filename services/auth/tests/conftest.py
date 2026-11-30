@@ -44,6 +44,8 @@ class FakeUserRepository:
 def repo():
     r = FakeUserRepository()
     r.add(User(username="alice", password_hash=hash_password("s3cret-pass"), role="analyst", active=True))
+    r.add(User(username="admin", password_hash=hash_password("s3cret-pass"), role="admin", active=True))
+    r.add(User(username="carol", password_hash=hash_password("s3cret-pass"), role="logistics", active=True))
     r.add(User(username="bob", password_hash=hash_password("s3cret-pass"), role="logistics", active=False))
     return r
 
@@ -55,5 +57,6 @@ def client(repo):
     app.dependency_overrides.clear()
 
 
-def bearer(role, sub="tester"):
+def bearer(role, sub=None):
+    sub = sub or {"admin": "admin", "analyst": "alice", "logistics": "carol"}.get(role, "tester")
     return {"Authorization": f"Bearer {issue_token(sub, role)}"}

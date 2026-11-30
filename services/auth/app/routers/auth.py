@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends
 
 from app.core.config import get_settings
-from app.routers.deps import get_auth_service
+from app.routers.deps import current_user, get_auth_service
 from app.schemas.auth import LoginRequest, Me, TokenResponse
-from app.security.jwt import Principal, current_principal
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
@@ -17,5 +16,5 @@ def login(body: LoginRequest, svc: AuthService = Depends(get_auth_service)):
 
 
 @router.get("/me", response_model=Me, summary="Identity carried by the current token")
-def me(principal: Principal = Depends(current_principal)):
-    return Me(username=principal.subject, role=principal.role)
+def me(user=Depends(current_user)):
+    return Me(username=user.username, role=user.role)

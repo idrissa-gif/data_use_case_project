@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     jwt_secret: str
     jwt_issuer: str = "market-auth"
-    jwt_ttl_seconds: int = 3600
+    jwt_ttl_seconds: int = 900  # short-lived: a disabled user loses access within 15 min
     kafka_bootstrap: str = ""
 
     # Dev/demo only: when set and the users table is empty, one account per role is created.

@@ -37,7 +37,7 @@ def test_admin_endpoints_are_admin_only(client):
     assert client.get("/v1/admin/users").status_code == 401
     assert client.get("/v1/admin/users", headers=bearer("analyst")).status_code == 403
     r = client.get("/v1/admin/users", headers=bearer("admin"))
-    assert r.status_code == 200 and {u["username"] for u in r.json()} == {"alice", "bob"}
+    assert r.status_code == 200 and {"alice", "bob"} <= {u["username"] for u in r.json()}
 
 
 def test_admin_creates_and_updates_users(client):
@@ -56,3 +56,14 @@ def test_unknown_role_is_rejected_by_validation(client):
     r = client.post("/v1/admin/users", json={"username": "eve", "password": "longpassword", "role": "root"},
                     headers=bearer("admin"))
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+
+
+def test_disabled_or_demoted_user_loses_access_before_token_expiry(client, repo):
+    h = bearer("admin")
+    assert client.get("/v1/admin/users", headers=h).status_code == 200
+    admin = repo.get_by_username("admin")
+    admin.role = "analyst"
+    r = client.get("/v1/admin/users", headers=h)
+    assert r.status_code == 401 and r.json()["error"]["code"] == "stale_token"
+    admin.role, admin.active = "admin", False
+    assert client.get("/v1/auth/me", headers=h).json()["error"]["code"] == "account_disabled"

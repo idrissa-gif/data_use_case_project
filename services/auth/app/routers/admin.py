@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, status
 
-from app.routers.deps import get_auth_service
+from app.routers.deps import get_auth_service, require_admin
 from app.schemas.auth import UserCreate, UserOut, UserUpdate
-from app.security.jwt import require_roles
 from app.services.auth_service import AuthService
 
-router = APIRouter(prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_roles("admin"))])
+router = APIRouter(prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
 @router.get("/users", response_model=list[UserOut])
