@@ -1,0 +1,170 @@
+# Kong API gateway (DB-less). Single entry point: http://localhost:8000
+# - JWT check on every business route (401 when missing/invalid); each service then checks the role (403)
+# - versioned paths /v1, rate limiting, CORS for the frontend, X-Request-ID propagation, Prometheus metrics
+# __JWT_SECRET__ is replaced at start-up by render-and-start.sh from the JWT_SECRET environment variable.
+_format_version: "3.0"
+_transform: true
+
+consumers:
+  - username: market-auth
+    jwt_secrets:
+      - key: market-auth             # must match the `iss` claim written by the auth service
+        algorithm: HS256
+        secret: '__JWT_SECRET__'
+
+plugins:
+  - name: correlation-id
+    config: {header_name: X-Request-ID, generator: uuid, echo_downstream: true}
+  - name: rate-limiting
+    config: {minute: 600, policy: local, limit_by: ip, fault_tolerant: true}
+  - name: request-size-limiting
+    config: {allowed_payload_size: 1, size_unit: megabytes}
+  - name: cors
+    config:
+      origins: ["http://localhost:3000"]
+      methods: [GET, POST, PATCH, OPTIONS]
+      headers: [Authorization, Content-Type, Idempotency-Key, X-Request-ID]
+      exposed_headers: [X-Request-ID, RateLimit-Remaining]
+      max_age: 600
+  - name: prometheus
+    config: {status_code_metrics: true, latency_metrics: true, bandwidth_metrics: true, upstream_health_metrics: true}
+
+services:
+  - name: auth
+    url: http://auth:8000
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 1
+    routes:
+      - name: auth-login             # public, but strictly rate limited against brute force
+        paths: [/v1/auth/login]
+        methods: [POST, OPTIONS]
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true}
+      - name: auth-protected
+        paths: [/v1/auth/me, /v1/admin]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+      - name: auth-docs             # Swagger UI + OpenAPI contract, public
+        paths: [/v1/auth/docs, /v1/auth/openapi.json]
+        methods: [GET]
+        strip_path: false
+  - name: orders
+    url: http://orders:8000
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 1
+    routes:
+      - name: orders
+        paths: [/v1/orders, /v1/customers]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+      - name: orders-docs             # Swagger UI + OpenAPI contract, public
+        paths: [/v1/orders/docs, /v1/orders/openapi.json]
+        methods: [GET]
+        strip_path: false
+  - name: inventory
+    url: http://inventory:8000
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 1
+    routes:
+      - name: inventory
+        paths: [/v1/inventory, /v1/warehouses, /v1/alerts]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+      - name: inventory-docs             # Swagger UI + OpenAPI contract, public
+        paths: [/v1/inventory/docs, /v1/inventory/openapi.json]
+        methods: [GET]
+        strip_path: false
+  - name: payments
+    url: http://payments:8000
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 1
+    routes:
+      - name: payments
+        paths: [/v1/payments]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+      - name: payments-docs             # Swagger UI + OpenAPI contract, public
+        paths: [/v1/payments/docs, /v1/payments/openapi.json]
+        methods: [GET]
+        strip_path: false
+  - name: catalog
+    url: http://catalog:8000
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 1
+    routes:
+      - name: catalog
+        paths: [/v1/graphql]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+  - name: auth-health
+    url: http://auth:8000/health
+    routes:
+      - name: auth-health
+        paths: [/v1/health/auth]
+        methods: [GET]
+        strip_path: true
+  - name: orders-health
+    url: http://orders:8000/health
+    routes:
+      - name: orders-health
+        paths: [/v1/health/orders]
+        methods: [GET]
+        strip_path: true
+  - name: inventory-health
+    url: http://inventory:8000/health
+    routes:
+      - name: inventory-health
+        paths: [/v1/health/inventory]
+        methods: [GET]
+        strip_path: true
+  - name: payments-health
+    url: http://payments:8000/health
+    routes:
+      - name: payments-health
+        paths: [/v1/health/payments]
+        methods: [GET]
+        strip_path: true
+  - name: catalog-health
+    url: http://catalog:8000/health
+    routes:
+      - name: catalog-health
+        paths: [/v1/health/catalog]
+        methods: [GET]
+        strip_path: true
