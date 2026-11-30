@@ -1,0 +1,459 @@
+# Market orders service - OpenAPI contract. Served live at /v1/orders/openapi.json (through the gateway).
+# Regenerate with: make contracts   (tests/test_contract.py fails when this file drifts from the code)
+openapi: 3.1.0
+info:
+  title: Market orders service
+  version: 1.0.0
+paths:
+  /v1/orders:
+    post:
+      tags:
+      - orders
+      summary: 'Place an order (Saga: reserve stock, charge, commit or compensate)'
+      operationId: place_order_v1_orders_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderOut'
+        '200':
+          description: 'Idempotent replay: order already created with this key'
+        '409':
+          description: insufficient_stock
+        '503':
+          description: a downstream service is down
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - orders
+      summary: Search Orders
+      operationId: search_orders_v1_orders_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: customer_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Customer Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - pending
+            - paid
+            - preparing
+            - payment_failed
+            - delivered
+            - cancelled
+            type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderSummary'
+                title: Response Search Orders V1 Orders Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/orders/stats:
+    get:
+      tags:
+      - orders
+      summary: Counts by status, recent revenue and the per-minute windows computed
+        by Spark
+      operationId: stats_v1_orders_stats_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: hours
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 720
+          minimum: 1
+          default: 24
+          title: Hours
+      - name: window_minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1440
+          minimum: 1
+          default: 60
+          title: Window Minutes
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderStats'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/orders/{order_id}:
+    get:
+      tags:
+      - orders
+      summary: Get Order
+      operationId: get_order_v1_orders__order_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/customers:
+    get:
+      tags:
+      - orders
+      summary: 'Customers (no e-mail: PII stays in the orders schema)'
+      operationId: customers_v1_customers_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerOut'
+                title: Response Customers V1 Customers Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    CustomerOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+      type: object
+      required:
+      - id
+      - full_name
+      title: CustomerOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    OrderCreate:
+      properties:
+        customer_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Customer Id
+        items:
+          items:
+            $ref: '#/components/schemas/OrderLineIn'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Items
+      type: object
+      required:
+      - customer_id
+      - items
+      title: OrderCreate
+    OrderLineIn:
+      properties:
+        product_id:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Product Id
+        quantity:
+          type: integer
+          maximum: 1000.0
+          exclusiveMinimum: 0.0
+          title: Quantity
+      type: object
+      required:
+      - product_id
+      - quantity
+      title: OrderLineIn
+    OrderLineOut:
+      properties:
+        line_no:
+          type: integer
+          title: Line No
+        product_id:
+          type: string
+          title: Product Id
+        quantity:
+          type: integer
+          title: Quantity
+        unit_cents:
+          type: integer
+          title: Unit Cents
+      type: object
+      required:
+      - line_no
+      - product_id
+      - quantity
+      - unit_cents
+      title: OrderLineOut
+    OrderOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        customer_id:
+          type: integer
+          title: Customer Id
+        status:
+          type: string
+          enum:
+          - pending
+          - paid
+          - preparing
+          - payment_failed
+          - delivered
+          - cancelled
+          title: Status
+        total_cents:
+          type: integer
+          title: Total Cents
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+        items:
+          items:
+            $ref: '#/components/schemas/OrderLineOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - id
+      - customer_id
+      - status
+      - total_cents
+      - items
+      title: OrderOut
+    OrderStats:
+      properties:
+        by_status:
+          additionalProperties:
+            type: integer
+          type: object
+          title: By Status
+        hours:
+          type: integer
+          title: Hours
+        orders_recent:
+          type: integer
+          title: Orders Recent
+        revenue_recent_cents:
+          type: integer
+          title: Revenue Recent Cents
+        windows:
+          items:
+            $ref: '#/components/schemas/WindowStat'
+          type: array
+          title: Windows
+      type: object
+      required:
+      - by_status
+      - hours
+      - orders_recent
+      - revenue_recent_cents
+      - windows
+      title: OrderStats
+    OrderSummary:
+      properties:
+        id:
+          type: string
+          title: Id
+        customer_id:
+          type: integer
+          title: Customer Id
+        status:
+          type: string
+          enum:
+          - pending
+          - paid
+          - preparing
+          - payment_failed
+          - delivered
+          - cancelled
+          title: Status
+        total_cents:
+          type: integer
+          title: Total Cents
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - customer_id
+      - status
+      - total_cents
+      title: OrderSummary
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WindowStat:
+      properties:
+        window_start:
+          type: string
+          format: date-time
+          title: Window Start
+        window_end:
+          type: string
+          format: date-time
+          title: Window End
+        orders_count:
+          type: integer
+          title: Orders Count
+        revenue_cents:
+          type: integer
+          title: Revenue Cents
+        failed_payments:
+          type: integer
+          title: Failed Payments
+      type: object
+      required:
+      - window_start
+      - window_end
+      - orders_count
+      - revenue_cents
+      - failed_payments
+      title: WindowStat
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

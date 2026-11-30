@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market/events/payments.schema.json",
+  "title": "Kafka topic `payments`",
+  "description": "Outcome of a payment attempt.",
+  "x-kafka-key": "order_id",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id, used to de-duplicate (at-least-once delivery)"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time (UTC, ISO-8601), used for windows and watermarks"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "amount_cents": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "paid",
+        "failed"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "order_id",
+    "amount_cents",
+    "status"
+  ],
+  "additionalProperties": true
+}
