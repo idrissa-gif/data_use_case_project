@@ -1,5 +1,5 @@
 import { api } from "../../api/client";
-import { ALERT_LABELS, count, money, time } from "../../api/format";
+import { ALERT_LABELS, STATUS_LABELS, count, money, time } from "../../api/format";
 import { usePolling } from "../../api/hooks";
 import { BarSeries } from "../../components/charts";
 import { AlertList, Card, ErrorBox, Kpi } from "../../components/ui";
@@ -49,7 +49,7 @@ export default function OverviewPage() {
         <ul className="kv">
           {Object.entries(s?.by_status || {}).map(([k, v]) => (
             <li key={k}>
-              <span>{k}</span>
+              <span>{STATUS_LABELS[k] || k}</span>
               <strong>{count(v)}</strong>
             </li>
           ))}
