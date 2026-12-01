@@ -1,0 +1,618 @@
+# Market inventory service - OpenAPI contract. Served live at /v1/inventory/openapi.json (through the gateway).
+# Regenerate with: make contracts   (tests/test_contract.py fails when this file drifts from the code)
+openapi: 3.1.0
+info:
+  title: Market inventory service
+  version: 1.0.0
+paths:
+  /v1/inventory:
+    get:
+      tags:
+      - inventory
+      summary: Search Stock
+      operationId: search_stock_v1_inventory_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product Id
+      - name: warehouse_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Warehouse Id
+      - name: low_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Only lines at or below their reorder level
+          default: false
+          title: Low Only
+        description: Only lines at or below their reorder level
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockOut'
+                title: Response Search Stock V1 Inventory Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/inventory/{product_id}/{warehouse_id}:
+    patch:
+      tags:
+      - inventory
+      summary: Adjust Stock
+      operationId: adjust_stock_v1_inventory__product_id___warehouse_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Product Id
+      - name: warehouse_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Warehouse Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/inventory/reservations:
+    post:
+      tags:
+      - inventory
+      summary: Reserve every line of an order (all-or-nothing, idempotent per order_id)
+      operationId: reserve_v1_inventory_reservations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/inventory/reservations/{order_id}/release:
+    post:
+      tags:
+      - inventory
+      summary: 'Saga compensation: give reserved units back'
+      operationId: release_v1_inventory_reservations__order_id__release_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/inventory/reservations/{order_id}/commit:
+    post:
+      tags:
+      - inventory
+      summary: 'Payment succeeded: remove reserved units from stock'
+      operationId: commit_v1_inventory_reservations__order_id__commit_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/warehouses:
+    get:
+      tags:
+      - dashboard
+      summary: Fill rate per warehouse (saturation above 90 %)
+      operationId: warehouses_v1_warehouses_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WarehouseFill'
+                type: array
+                title: Response Warehouses V1 Warehouses Get
+      security:
+      - HTTPBearer: []
+  /v1/alerts:
+    get:
+      tags:
+      - dashboard
+      summary: Alerts
+      operationId: alerts_v1_alerts_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - stock_out_risk
+            - payment_failure
+            - order_spike
+            - abandoned_cart
+            - warehouse_saturation
+            type: string
+          - type: 'null'
+          title: Kind
+      - name: since_minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 1
+          default: 60
+          title: Since Minutes
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertOut'
+                title: Response Alerts V1 Alerts Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/alerts/summary:
+    get:
+      tags:
+      - dashboard
+      summary: Alert Summary
+      operationId: alert_summary_v1_alerts_summary_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: since_minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10080
+          minimum: 1
+          default: 60
+          title: Since Minutes
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertSummary'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/inventory-projections:
+    get:
+      tags:
+      - dashboard
+      summary: Projected minutes before stock-out, most urgent first
+      operationId: projections_v1_inventory_projections_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectionOut'
+                title: Response Projections V1 Inventory Projections Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AdjustRequest:
+      properties:
+        delta:
+          type: integer
+          title: Delta
+          description: Units added (delivery) or removed (correction), never 0
+        reason:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Reason
+      type: object
+      required:
+      - delta
+      title: AdjustRequest
+    AlertOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        severity:
+          type: string
+          title: Severity
+        subject:
+          type: string
+          title: Subject
+        detail:
+          type: object
+          title: Detail
+        window_start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Window Start
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - kind
+      - severity
+      - subject
+      - detail
+      - created_at
+      title: AlertOut
+    AlertSummary:
+      properties:
+        since_minutes:
+          type: integer
+          title: Since Minutes
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+      type: object
+      required:
+      - since_minutes
+      - counts
+      title: AlertSummary
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ProjectionOut:
+      properties:
+        product_id:
+          type: string
+          title: Product Id
+        warehouse_id:
+          type: integer
+          title: Warehouse Id
+        window_start:
+          type: string
+          format: date-time
+          title: Window Start
+        sales_per_min:
+          type: string
+          title: Sales Per Min
+        stock_left:
+          type: integer
+          title: Stock Left
+        minutes_to_zero:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Minutes To Zero
+      type: object
+      required:
+      - product_id
+      - warehouse_id
+      - window_start
+      - sales_per_min
+      - stock_left
+      title: ProjectionOut
+    ReservationLine:
+      properties:
+        product_id:
+          type: string
+          title: Product Id
+        warehouse_id:
+          type: integer
+          title: Warehouse Id
+        quantity:
+          type: integer
+          title: Quantity
+        status:
+          type: string
+          enum:
+          - reserved
+          - released
+          - committed
+          title: Status
+      type: object
+      required:
+      - product_id
+      - warehouse_id
+      - quantity
+      - status
+      title: ReservationLine
+    ReservationOut:
+      properties:
+        order_id:
+          type: string
+          title: Order Id
+        items:
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          type: array
+          title: Items
+      type: object
+      required:
+      - order_id
+      - items
+      title: ReservationOut
+    ReserveItem:
+      properties:
+        product_id:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Product Id
+        quantity:
+          type: integer
+          maximum: 10000.0
+          exclusiveMinimum: 0.0
+          title: Quantity
+      type: object
+      required:
+      - product_id
+      - quantity
+      title: ReserveItem
+    ReserveRequest:
+      properties:
+        order_id:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Order Id
+        items:
+          items:
+            $ref: '#/components/schemas/ReserveItem'
+          type: array
+          maxItems: 200
+          minItems: 1
+          title: Items
+      type: object
+      required:
+      - order_id
+      - items
+      title: ReserveRequest
+    StockOut:
+      properties:
+        product_id:
+          type: string
+          title: Product Id
+        warehouse_id:
+          type: integer
+          title: Warehouse Id
+        quantity:
+          type: integer
+          title: Quantity
+        reserved:
+          type: integer
+          title: Reserved
+        available:
+          type: integer
+          title: Available
+        reorder_level:
+          type: integer
+          title: Reorder Level
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - product_id
+      - warehouse_id
+      - quantity
+      - reserved
+      - available
+      - reorder_level
+      title: StockOut
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WarehouseFill:
+      properties:
+        warehouse_id:
+          type: integer
+          title: Warehouse Id
+        name:
+          type: string
+          title: Name
+        city:
+          type: string
+          title: City
+        capacity_units:
+          type: integer
+          title: Capacity Units
+        units_stored:
+          type: integer
+          title: Units Stored
+        fill_rate_pct:
+          type: string
+          title: Fill Rate Pct
+        status:
+          type: string
+          enum:
+          - normal
+          - saturation
+          title: Status
+      type: object
+      required:
+      - warehouse_id
+      - name
+      - city
+      - capacity_units
+      - units_stored
+      - fill_rate_pct
+      - status
+      title: WarehouseFill
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market/events/deliveries.schema.json",
+  "title": "Kafka topic `deliveries`",
+  "description": "Truck arriving at / leaving a warehouse.",
+  "x-kafka-key": "warehouse_id",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id, used to de-duplicate (at-least-once delivery)"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time (UTC, ISO-8601), used for windows and watermarks"
+    },
+    "warehouse_id": {
+      "type": "integer"
+    },
+    "kind": {
+      "enum": [
+        "inbound",
+        "outbound"
+      ]
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "warehouse_id",
+    "kind",
+    "units"
+  ],
+  "additionalProperties": true
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market/events/clicks.schema.json",
+  "title": "Kafka topic `clicks`",
+  "description": "Browsing event; add_to_cart without checkout in a session = abandoned cart.",
+  "x-kafka-key": "session_id",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id, used to de-duplicate (at-least-once delivery)"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time (UTC, ISO-8601), used for windows and watermarks"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "integer"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "view",
+        "add_to_cart",
+        "checkout"
+      ]
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "session_id",
+    "user_id",
+    "product_id",
+    "action"
+  ],
+  "additionalProperties": true
+}

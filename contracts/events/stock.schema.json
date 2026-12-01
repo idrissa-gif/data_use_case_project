@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market/events/stock.schema.json",
+  "title": "Kafka topic `stock`",
+  "description": "Stock movement: negative delta = sale committed, positive = delivery or correction.",
+  "x-kafka-key": "warehouse_id",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id, used to de-duplicate (at-least-once delivery)"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time (UTC, ISO-8601), used for windows and watermarks"
+    },
+    "warehouse_id": {
+      "type": "integer"
+    },
+    "product_id": {
+      "type": "string",
+      "pattern": "^P[0-9]{3}$"
+    },
+    "delta": {
+      "type": "integer",
+      "not": {
+        "const": 0
+      }
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "warehouse_id",
+    "product_id",
+    "delta"
+  ],
+  "additionalProperties": true
+}

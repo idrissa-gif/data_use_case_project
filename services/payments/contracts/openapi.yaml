@@ -1,0 +1,212 @@
+# Market payments service - OpenAPI contract. Served live at /v1/payments/openapi.json (through the gateway).
+# Regenerate with: make contracts   (tests/test_contract.py fails when this file drifts from the code)
+openapi: 3.1.0
+info:
+  title: Market payments service
+  version: 1.0.0
+paths:
+  /v1/payments:
+    post:
+      tags:
+      - payments
+      summary: Charge an order (refused above 200 EUR). Idempotent per order_id.
+      operationId: charge_v1_payments_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargeRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - payments
+      summary: Search
+      operationId: search_v1_payments_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: order_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - paid
+            - failed
+            - refunded
+            type: string
+          - type: 'null'
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentOut'
+                title: Response Search V1 Payments Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/payments/{payment_id}:
+    get:
+      tags:
+      - payments
+      summary: Get Payment
+      operationId: get_payment_v1_payments__payment_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: payment_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Payment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ChargeRequest:
+      properties:
+        order_id:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Order Id
+        amount_cents:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Amount Cents
+          description: Amount in cents (prices are always integers)
+      type: object
+      required:
+      - order_id
+      - amount_cents
+      title: ChargeRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    PaymentOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        order_id:
+          type: string
+          title: Order Id
+        amount_cents:
+          type: integer
+          title: Amount Cents
+        status:
+          type: string
+          enum:
+          - paid
+          - failed
+          - refunded
+          title: Status
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Created At
+      type: object
+      required:
+      - id
+      - order_id
+      - amount_cents
+      - status
+      title: PaymentOut
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

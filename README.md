@@ -87,8 +87,8 @@ flowchart TB
 
 | Service | API | Data | Calls |
 |---|---|---|---|
-| orders | REST `/v1/orders` | PostgreSQL schema `orders` | catalog, inventory, payments |
-| inventory | REST `/v1/inventory`, `/v1/warehouses` | PostgreSQL schema `inventory` | – |
+| orders | REST `/v1/orders`, `/v1/customers`, `/v1/orders/stats` | PostgreSQL schema `orders` | catalog, inventory, payments |
+| inventory | REST `/v1/inventory`, `/v1/warehouses`, `/v1/alerts`, `/v1/inventory-projections` | PostgreSQL schemas `inventory` (+ read `analytics`) | – |
 | payments | REST `/v1/payments` (refuses > 200 €) | PostgreSQL schema `payments` | – |
 | catalog | GraphQL `/v1/graphql` | MongoDB `catalog` | – |
 | auth | REST `/v1/auth`, `/v1/admin` | PostgreSQL schema `auth` | – |
@@ -117,6 +117,7 @@ sequenceDiagram
         O->>I: release stock (compensation)
         O-->>C: 201 payment_failed
     end
+    Note over O,I: insufficient stock -> 409, order cancelled<br/>service down -> 503, stock released
 ```
 
 ### Data lake zones
@@ -142,35 +143,92 @@ Gateway validates the JWT (401 otherwise); each service checks the role (403 oth
 ## Repository layout
 
 ```
-docs/            ADRs, architecture, API docs, data models
-frontend/        5-tab dashboard
-gateway/kong/    API gateway config
-services/        orders, inventory, payments, catalog, auth
-db/              PostgreSQL + MongoDB init, migrations, seeds, backup
+contracts/       Kafka event contracts (JSON Schema) + index of all API contracts
+services/        orders, inventory, payments, catalog, auth – one folder, one FastAPI app, one schema each
+                 (routers / schemas / services / clients / repositories / models / security / core / exceptions,
+                  contracts/ and tests/ inside every service)
+gateway/kong/    API gateway config (template + start script that injects the JWT secret)
+frontend/        React 5-tab dashboard served by nginx, talks only to the gateway
+db/              PostgreSQL + MongoDB init, schemas, seeds, EXPLAIN demo, backup/restore test
+data/sample/     sample of the UCI Online Retail II dataset used by the seeds and the event generator
 kafka/           topic creation
-streaming/       producers + Spark Structured Streaming jobs
-lakehouse/       ingestion, Spark jobs, quality checks, catalog, MinIO zones
-observability/   Prometheus, Grafana, OpenTelemetry, alert rules
-tests/           integration and e2e
-.github/         CI
+streaming/       event generator + Spark Structured Streaming jobs (+ contract test)
+lakehouse/       ingestion, Spark jobs raw → staging → curated → consumption, quality checks, time travel
+observability/   Prometheus, alert rules, Grafana dashboard, OpenTelemetry collector
+tests/           integration and e2e tests through the gateway
+docs/            ADRs, architecture, API guide, data models, RBAC matrix, reports
+.github/         CI: lint, unit + contract tests, frontend build, config validation, integration tests
 ```
 
 ## Getting started
 
+Requirements: Docker with Compose v2 (or `docker-compose`), ~8 GB RAM for the full stack (Spark), `make`.
+
 ```bash
-cp .env.example .env   # set real values, never commit .env
-docker compose up --build
+make env          # creates .env from .env.example – change every value, JWT_SECRET >= 16 chars
+make up           # whole platform (first build takes a few minutes)
+make ps           # wait until services are "healthy"
 ```
+
+Lighter machine: `make up-core` starts everything except Spark and the lakehouse (the UI still works; the
+Overview charts and stock-out projections need the Spark jobs).
+
+Open http://localhost:3000 and log in with one of the demo accounts created on first start
+(password = `DEMO_USERS_PASSWORD` from `.env`; leave it empty in production to create none):
+
+| User | Role | Sees |
+|---|---|---|
+| `admin` | admin | everything, can place orders |
+| `analyst` | analyst | dashboards, orders, payments (read only) |
+| `logistics` | logistics | warehouses, stock-out projections, stock movements |
+| `catalog` | catalog_manager | catalog edition (prices) |
+| `orders-service` | service_account | used by the orders service for the Saga calls |
 
 | URL | What |
 |---|---|
-| http://localhost:3000 | Frontend |
-| http://localhost:8000 | API gateway |
-| http://localhost:3001 | Grafana |
-| http://localhost:9090 | Prometheus |
+| http://localhost:3000 | Frontend (Overview · Orders · Catalog · Logistics · Observability) |
+| http://localhost:8000 | API gateway – e.g. http://localhost:8000/v1/orders/docs |
+| http://localhost:3001 | Grafana (dashboard « Market – platform overview ») |
+| http://localhost:9090 | Prometheus (alerts tab) |
+| http://localhost:16686 | Jaeger (traces) |
 | http://localhost:9001 | MinIO console |
 | http://localhost:8080 | Spark master |
 
+API walkthrough with curl: [`docs/api/README.md`](docs/api/README.md).
+
+## Useful commands
+
+| Command | What |
+|---|---|
+| `make lake-batch` | run the lakehouse chain raw → staging → curated → consumption |
+| `make lake-report` | copy the latest data-quality report to `docs/reports/` |
+| `make time-travel` | Delta Lake history / time travel / restore demo |
+| `make explain` | EXPLAIN before/after an index, partition pruning |
+| `make backup` | PostgreSQL dump, restore into a scratch DB, row counts compared |
+| `make logs s=orders` | follow one service |
+| `make down` / `make reset` | stop (keep data) / stop and delete the data volumes |
+
+## Tests
+
+```bash
+make install-dev   # local virtualenv with the test dependencies
+make test-unit     # unit tests of every service + contract drift checks + Kafka event contracts (no Docker)
+make test-int      # integration + e2e through the gateway (stack running)
+make lint
+```
+
+The CI (`.github/workflows/ci.yml`) runs the same on every push, validates the Compose, Kong, Prometheus and
+OpenTelemetry configurations, builds the frontend, then starts the databases + services + gateway and runs the
+integration and e2e tests.
+
+## Documentation
+
+- Architecture and resilience: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
+- Decisions: [`docs/adr/`](docs/adr/) (PostgreSQL, MongoDB, lakehouse, streaming)
+- Data models: [`docs/data-models/postgres.md`](docs/data-models/postgres.md), [`docs/data-models/mongo.md`](docs/data-models/mongo.md)
+- Security: [`docs/rbac-matrix.md`](docs/rbac-matrix.md)
+- Contracts: [`contracts/README.md`](contracts/README.md)
+
 ## Tech stack
 
-PostgreSQL · MongoDB · Kafka · Spark Structured Streaming · MinIO · Delta Lake · FastAPI · GraphQL · Kong · Prometheus · Grafana · OpenTelemetry · Docker Compose
+PostgreSQL · MongoDB · Kafka · Spark Structured Streaming · MinIO · Delta Lake · FastAPI · Strawberry GraphQL · Kong · React · Prometheus · Grafana · OpenTelemetry · Jaeger · Docker Compose

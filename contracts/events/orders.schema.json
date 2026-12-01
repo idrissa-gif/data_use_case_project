@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market/events/orders.schema.json",
+  "title": "Kafka topic `orders`",
+  "description": "An order was placed (orders service) or replayed by the event generator.",
+  "x-kafka-key": "order_id",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id, used to de-duplicate (at-least-once delivery)"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time (UTC, ISO-8601), used for windows and watermarks"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "customer_id": {
+      "type": "integer"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity",
+          "unit_cents"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "pattern": "^P[0-9]{3}$"
+          },
+          "warehouse_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit_cents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "total_cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "paid",
+        "payment_failed"
+      ],
+      "description": "Set by the orders service, absent in generated events"
+    }
+  },
+  "required": [
+    "event_id",
+    "ts",
+    "order_id",
+    "customer_id",
+    "items",
+    "total_cents"
+  ],
+  "additionalProperties": true
+}
