@@ -4,6 +4,7 @@
   python scripts/seed_product_images.py --dir ~/photos       # real pictures named P001.jpg, P012.png, P300.webp...
 
 Environment: GATEWAY_URL (default http://localhost:8000), SEED_USER (default catalog), DEMO_USERS_PASSWORD.
+Or SEED_TOKEN (a catalog_manager JWT) instead of the password, to run this from another machine without sending the password.
 Existing pictures are left alone unless --replace is given. Requires httpx (tests/requirements.txt has it).
 """
 import argparse
@@ -50,10 +51,13 @@ def main() -> int:
 
     gateway = os.getenv("GATEWAY_URL", "http://localhost:8000")
     with httpx.Client(base_url=gateway, timeout=30) as c:
-        r = c.post("/v1/auth/login", json={"username": os.getenv("SEED_USER", "catalog"),
-                                           "password": os.environ["DEMO_USERS_PASSWORD"]})
-        r.raise_for_status()
-        c.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
+        token = os.getenv("SEED_TOKEN")
+        if not token:
+            r = c.post("/v1/auth/login", json={"username": os.getenv("SEED_USER", "catalog"),
+                                               "password": os.environ["DEMO_USERS_PASSWORD"]})
+            r.raise_for_status()
+            token = r.json()["access_token"]
+        c.headers["Authorization"] = f"Bearer {token}"
         products, offset = [], 0
         while True:
             q = "query($o:Int){products(limit:100,offset:$o){total items{productId category imageUrl}}}"
