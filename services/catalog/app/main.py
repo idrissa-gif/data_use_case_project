@@ -3,7 +3,7 @@ from fastapi import FastAPI
 
 from app.core.observability import configure_logging, setup_observability
 from app.exceptions.errors import register_exception_handlers
-from app.routers import graphql, images
+from app.routers import graphql, images, shop
 
 SERVICE = "catalog"
 configure_logging(SERVICE)
@@ -13,6 +13,7 @@ register_exception_handlers(app)
 setup_observability(app, SERVICE)
 app.include_router(graphql.router, prefix="/v1/graphql")
 app.include_router(images.router)
+app.include_router(shop.router)
 
 
 @app.get("/health", include_in_schema=False)

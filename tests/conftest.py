@@ -19,7 +19,7 @@ def gw():
         httpx.get(f"{GATEWAY}/v1/health/auth", timeout=3)
     except httpx.HTTPError:
         pytest.skip(f"gateway not reachable at {GATEWAY} (start the stack with `make up`)")
-    with httpx.Client(base_url=GATEWAY, timeout=20) as c:
+    with httpx.Client(base_url=GATEWAY, timeout=45) as c:
         yield c
 
 

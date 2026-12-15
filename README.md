@@ -104,6 +104,15 @@ model (`Qwen/Qwen2.5-0.5B-Instruct`, CPU) phrases the answer from the returned f
 is not loaded, too slow, or states a number that is not in the data. First start downloads the model (~1 GB) into the
 `hf_models` volume; `CHAT_LLM_ENABLED=false` disables it. To use another machine's GPU through Ollama set `CHAT_BACKEND=ollama`, `OLLAMA_URL` and `OLLAMA_MODEL` in `.env` (private network only). With a local NVIDIA GPU (4 GB is enough for the 1.5B model), add the override: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build chatbot`. UI tab "Assistant". See ADR-005.
 
+### Storefront (`/#shop`)
+
+The public shop lists the catalogue without any account (`GET /v1/shop/products`, read-only, no stock figures). A
+shopper fills a cart, and signs in or signs up (`POST /v1/auth/register`, role `customer`) only when they order
+(`POST /v1/shop/orders`, same Saga as staff orders). The customer id is read from the token, so a customer can only
+order for and list their own orders, and every staff API answers 403 to a customer token. The assistant sits on the
+side and can be hidden. Accounts created before this feature need the one-off migration in
+`db/postgres/migrations/001_customer_accounts.sql`.
+
 ### Product pictures
 
 Pictures are stored on another machine (a teammate's PC) in a small nginx file store reached through an SSH tunnel.

@@ -25,6 +25,9 @@ account loses access to them at once; elsewhere the 15-minute token lifetime bou
 | `GET /v1/customers` (no e-mail returned) | ✓ | | ✓ | | ✓ |
 | `POST/DELETE /v1/products/{id}/image` (product picture) | ✓ | ✓ | | | |
 | `GET /media/<file>` (pictures, through the frontend, public) | public | | | | |
+| `POST /v1/auth/register` (public, rate limited): creates a `customer`, never another role | public | | | | |
+| `GET /v1/shop/products`, `GET /v1/shop/categories` (public storefront, read-only, no stock) | public | | | | |
+| `POST /v1/shop/orders`, `GET /v1/shop/orders` (a customer orders for, and sees only, themselves) | ✓ | | | | |
 | `GET /v1/inventory` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `PATCH /v1/inventory/{product}/{warehouse}` (delivery / correction) | ✓ | | | ✓ | |
 | `POST /v1/inventory/reservations[/{order}/release\|commit]` (Saga) | ✓ | | | | ✓ |
@@ -43,6 +46,7 @@ account loses access to them at once; elsewhere the 15-minute token lifetime bou
 | `analyst` | BI / marketing | reads orders, payments and dashboards, changes nothing |
 | `logistics` | warehouse team | stock movements, fill rates, stock-out alerts |
 | `service_account` | the orders service | only the Saga calls (reserve / release / commit, charge) and catalog reads |
+| `customer` | a shopper who signed up on the storefront | `/v1/shop/orders` only. The customer id comes from the token (`cid` claim), never from the request, so a customer cannot order for or read someone else. Every staff API answers 403 |
 
 ## Data-level rules
 

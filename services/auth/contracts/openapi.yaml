@@ -30,6 +30,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/auth/register:
+    post:
+      tags:
+      - auth
+      summary: Create a shop customer account and sign it in (role customer, nothing
+        else)
+      operationId: register_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '409':
+          description: an account with this e-mail already exists
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/auth/me:
     get:
       tags:
@@ -164,12 +192,37 @@ components:
           - analyst
           - logistics
           - service_account
+          - customer
           title: Role
       type: object
       required:
       - username
       - role
       title: Me
+    RegisterRequest:
+      properties:
+        full_name:
+          type: string
+          maxLength: 80
+          minLength: 2
+          title: Full Name
+        email:
+          type: string
+          maxLength: 120
+          minLength: 5
+          pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Password
+      type: object
+      required:
+      - full_name
+      - email
+      - password
+      title: RegisterRequest
     TokenResponse:
       properties:
         access_token:
@@ -190,10 +243,16 @@ components:
           - analyst
           - logistics
           - service_account
+          - customer
           title: Role
         username:
           type: string
           title: Username
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
       type: object
       required:
       - access_token
@@ -222,6 +281,7 @@ components:
           - analyst
           - logistics
           - service_account
+          - customer
           title: Role
       type: object
       required:
@@ -245,6 +305,7 @@ components:
           - analyst
           - logistics
           - service_account
+          - customer
           title: Role
         active:
           type: boolean
@@ -273,6 +334,7 @@ components:
             - analyst
             - logistics
             - service_account
+            - customer
           - type: 'null'
           title: Role
         active:

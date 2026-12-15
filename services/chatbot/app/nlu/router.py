@@ -9,7 +9,8 @@ import unicodedata
 from dataclasses import dataclass, field
 
 PRODUCT_ID = re.compile(r"\bp\d{3,5}\b", re.I)
-ORDER_ID = re.compile(r"\bord[-_ ]?\d+\b", re.I)
+# Dataset orders are ORD-<digits>; orders placed through the platform are ORD-<12 hex characters>.
+ORDER_ID = re.compile(r"\bord[-_ ]?(?:\d+|[0-9a-f]{12})\b", re.I)
 NUMBER = re.compile(r"\b\d{1,9}\b")
 PRICE_MAX = re.compile(r"(?:moins de|max(?:imum)?|under|below|inferieur(?:e)? a|<=?)\s*(\d+(?:[.,]\d+)?)")
 PRICE_MIN = re.compile(r"(?:plus de|min(?:imum)?|over|above|superieur(?:e)? a|>=?)\s*(\d+(?:[.,]\d+)?)")
@@ -85,7 +86,7 @@ def parse(message: str, mode: str) -> Intent:
 
 
 def _order_id(match) -> str:
-    return "ORD-" + re.sub(r"\D", "", match.group(0))
+    return "ORD-" + re.sub(r"^ord[-_ ]?", "", match.group(0), flags=re.I).upper()
 
 
 def _detect(t: str, pid, oid) -> Intent:

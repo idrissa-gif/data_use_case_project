@@ -44,6 +44,13 @@ services:
         plugins:
           - name: rate-limiting
             config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true}
+      - name: auth-register          # public sign-up for shop customers, rate limited per IP
+        paths: [/v1/auth/register]
+        methods: [POST, OPTIONS]
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config: {minute: 10, policy: local, limit_by: ip, fault_tolerant: true}
       - name: auth-protected
         paths: [/v1/auth/me, /v1/admin]
         strip_path: false
@@ -65,7 +72,7 @@ services:
     retries: 1
     routes:
       - name: orders
-        paths: [/v1/orders, /v1/customers]
+        paths: [/v1/orders, /v1/customers, /v1/shop/orders]
         strip_path: false
         plugins:
           - name: jwt
@@ -124,6 +131,13 @@ services:
     read_timeout: 15000
     retries: 1
     routes:
+      - name: catalog-shop           # public read-only storefront, rate limited per IP
+        paths: [/v1/shop/products, /v1/shop/categories]
+        methods: [GET, OPTIONS]
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config: {minute: 120, policy: local, limit_by: ip, fault_tolerant: true}
       - name: catalog
         paths: [/v1/graphql, /v1/products]
         strip_path: false

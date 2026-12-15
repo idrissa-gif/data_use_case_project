@@ -12,6 +12,12 @@ class OrderRepository:
     def customer_exists(self, customer_id: int) -> bool:
         return self.db.get(Customer, customer_id) is not None
 
+    def ensure_customer(self, customer_id: int, email: str, full_name: str) -> None:
+        """Create the orders-side row of a shop customer on their first order (idempotent)."""
+        self.db.execute(text("INSERT INTO orders.customers (id, email, full_name) VALUES (:i, :e, :n) "
+                             "ON CONFLICT DO NOTHING"), {"i": customer_id, "e": email, "n": full_name})
+        self.db.commit()
+
     def list_customers(self, limit: int, offset: int) -> list[Customer]:
         return list(self.db.scalars(select(Customer).order_by(Customer.id).limit(limit).offset(offset)))
 

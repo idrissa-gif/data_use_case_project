@@ -40,3 +40,13 @@ def test_french_words_are_mapped_to_catalogue_english():
     assert intent.name == "search"
     assert intent.params["keywords"] == ["mug"]
     assert intent.params["max_cents"] == 1000
+
+
+def test_order_ids_from_the_platform_contain_letters():
+    from app.nlu.router import parse
+
+    intent = parse("Où en est la commande ORD-8bdd6ee915e1, client 1000001 ?", "customer")
+    assert intent.name == "order_status"
+    assert intent.params == {"order_id": "ORD-8BDD6EE915E1", "customer_id": 1000001}
+    old = parse("Commande ORD-538056, client 17198", "customer")
+    assert old.params == {"order_id": "ORD-538056", "customer_id": 17198}
