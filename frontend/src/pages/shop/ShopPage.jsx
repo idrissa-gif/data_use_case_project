@@ -59,7 +59,6 @@ export default function ShopPage() {
           ) : (
             <button className="btn btn-primary" onClick={() => setDialog({})}><Icon name="user" size={16} /> <span className="hide-sm">Connexion</span></button>
           )}
-          <a className="btn btn-ghost hide-sm" href="#">Espace équipe</a>
         </div>
       </header>
 
