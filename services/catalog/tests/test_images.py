@@ -84,3 +84,28 @@ def test_store_client_sends_basic_auth_and_maps_failures():
     with pytest.raises(UpstreamUnavailable):
         broken.put("P001-0123456789.png", b"x", "image/png")
     broken.delete("P001-0123456789.png")    # never raises
+
+
+def test_upload_is_retried_once_after_a_tunnel_hiccup():
+    import httpx
+    import pytest
+
+    from app.exceptions.errors import UpstreamUnavailable
+    from app.storage.images import ImageStore
+
+    calls = []
+
+    def flaky(request):
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("stale connection")
+        return httpx.Response(201)
+
+    ImageStore(transport=httpx.MockTransport(flaky)).put("P001-0123456789.png", b"x", "image/png")
+    assert len(calls) == 2
+
+    calls.clear()
+    with pytest.raises(UpstreamUnavailable):      # a refused password is not retried
+        ImageStore(transport=httpx.MockTransport(lambda r: calls.append(1) or httpx.Response(401))).put(
+            "P001-0123456789.png", b"x", "image/png")
+    assert len(calls) == 1
