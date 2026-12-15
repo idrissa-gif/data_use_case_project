@@ -125,6 +125,11 @@ managers add or change a picture from the **Catalogue** tab, or in bulk with `sc
    (`ssh -N market-gpu`, which forwards `localhost:9000`) and restart `catalog` and `frontend`.
 3. Upload: `DEMO_USERS_PASSWORD=… python scripts/seed_product_images.py`.
 
+Real photos: on the storage PC, `python3 scripts/image-store/fetch_product_photos.py --out ~/product-photos` downloads
+a freely licensed photo per product from Openverse (author and licence kept in `credits.csv`). The match is
+approximate, so open `review.html`, delete the wrong pictures, then copy the folder to the platform PC and run
+`seed_product_images.py --dir <folder> --replace`.
+
 See ADR-006.
 
 ### Order flow (Saga)
