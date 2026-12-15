@@ -49,14 +49,34 @@ class FakeRepo:
         self.docs[pid].update(changes)
         return self.docs[pid]
 
+    def unset(self, pid, field):
+        self.docs[pid].pop(field, None)
+        return self.docs[pid]
+
     def delete(self, pid):
         return self.docs.pop(pid, None) is not None
 
 
+class FakeStore:
+    def __init__(self):
+        self.files = {}
+
+    def put(self, key, data, content_type):
+        self.files[key] = (data, content_type)
+
+    def delete(self, key):
+        self.files.pop(key, None)
+
+
 @pytest.fixture
-def client():
+def store():
+    return FakeStore()
+
+
+@pytest.fixture
+def client(store):
     repo = FakeRepo()
-    app.dependency_overrides[get_catalog_service] = lambda: CatalogService(repo)
+    app.dependency_overrides[get_catalog_service] = lambda: CatalogService(repo, store)
     yield TestClient(app)
     app.dependency_overrides.clear()
 

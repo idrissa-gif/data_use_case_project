@@ -42,6 +42,15 @@ def mentions_results(answer: str, facts: dict) -> bool:
     return any(p["name"].lower() in low or p["id"].lower() in low for p in products)
 
 
+def _without_images(value):
+    """Image URLs are for the UI only: the model does not need them, and they would only add noise."""
+    if isinstance(value, dict):
+        return {k: _without_images(v) for k, v in value.items() if k != "image"}
+    if isinstance(value, list):
+        return [_without_images(v) for v in value]
+    return value
+
+
 class ChatService:
     def __init__(self, tools: Tools, llm: LLMEngine):
         self.tools, self.llm = tools, llm
@@ -68,7 +77,7 @@ class ChatService:
                 "data": facts, "fallback_answer": fallback if source == "llm" else None}
 
     def _phrase(self, question: str, facts: dict, mode: str) -> str | None:
-        context = json.dumps(facts, ensure_ascii=False, separators=(",", ":"))[:1500]
+        context = json.dumps(_without_images(facts), ensure_ascii=False, separators=(",", ":"))[:1500]
         out = self.llm.generate(SYSTEM[mode], f"Question : {question}\nDONNÉES : {context}")
         if out and len(out) < MIN_ANSWER_CHARS:
             log.warning("model answer rejected (too short): %r", out)

@@ -305,6 +305,11 @@ services:
       <<: *service-env
       OTEL_SERVICE_NAME: catalog
       MONGO_CATALOG_PASSWORD: ${MONGO_CATALOG_PASSWORD}
+      # Product pictures: file store on another PC, reached through the SSH tunnel on this machine (see README)
+      IMAGES_STORE_URL: ${IMAGES_STORE_URL:-http://host.docker.internal:9000}
+      IMAGES_STORE_USER: ${IMAGES_STORE_USER:-}
+      IMAGES_STORE_PASSWORD: ${IMAGES_STORE_PASSWORD:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     expose: ["8000"]
     depends_on:
       mongo: { condition: service_healthy }
@@ -368,6 +373,7 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    extra_hosts: ["host.docker.internal:host-gateway"]   # /media/ is proxied to the image store (file store, via the tunnel)
     ports: ["3000:80"]
     depends_on: [gateway]
     networks: [market]

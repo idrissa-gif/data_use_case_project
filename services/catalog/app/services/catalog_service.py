@@ -2,14 +2,18 @@
 from prometheus_client import Counter
 
 from app.exceptions.errors import BadRequest, NotFound
-from app.models.product import CATEGORIES, PRODUCT_ID
+import hashlib
+
+from app.core.config import get_settings
+from app.models.product import CATEGORIES, PRODUCT_ID, sniff_image
 
 CHANGES = Counter("catalog_changes_total", "Catalog writes", ["operation"])
 
 
 class CatalogService:
-    def __init__(self, repo):
+    def __init__(self, repo, images=None):
         self.repo = repo
+        self.images = images
 
     @staticmethod
     def _validate(category=None, price_cents=None, product_id=None, name=None):
@@ -58,3 +62,34 @@ class CatalogService:
             raise NotFound("product not found")
         CHANGES.labels("delete").inc()
         return True
+
+    def set_image(self, product_id: str, data: bytes) -> dict:
+        if not data:
+            raise BadRequest("empty file", code="empty_image")
+        if len(data) > get_settings().image_max_bytes:
+            raise BadRequest(f"image larger than {get_settings().image_max_bytes // 1000} KB", code="image_too_large")
+        kind = sniff_image(data)
+        if kind is None:
+            raise BadRequest("only JPEG, PNG and WebP images are accepted", code="invalid_image")
+        product = self.repo.get(product_id)
+        if not product:
+            raise NotFound("product not found")
+        old_key = product.get("image_key")
+        ext, content_type = kind
+        # The content hash is part of the name: a new picture gets a new URL, so no browser or proxy cache goes stale.
+        key = f"{product_id}-{hashlib.sha256(data).hexdigest()[:10]}.{ext}"
+        self.images.put(key, data, content_type)
+        doc = self.repo.update(product_id, {"image_key": key})
+        if old_key and old_key != key:
+            self.images.delete(old_key)
+        CHANGES.labels("image").inc()
+        return doc
+
+    def remove_image(self, product_id: str) -> dict:
+        product = self.repo.get(product_id)
+        if not product:
+            raise NotFound("product not found")
+        if product.get("image_key"):
+            self.images.delete(product["image_key"])
+            product = self.repo.unset(product_id, "image_key")
+        return product

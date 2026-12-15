@@ -1,16 +1,51 @@
 import { useState } from "react";
-import { getSession, gql } from "../../api/client";
+import { getSession, gql, upload } from "../../api/client";
 import { money } from "../../api/format";
 import { usePolling } from "../../api/hooks";
 import { Card, Empty, ErrorBox, Loading } from "../../components/ui";
 
 const SEARCH = `query($category: String, $search: String, $offset: Int) {
   products(category: $category, search: $search, limit: 25, offset: $offset) {
-    total items { productId name category priceCents attributes }
+    total items { productId name category priceCents attributes imageUrl }
   }
   categories
 }`;
 const UPDATE_PRICE = `mutation($id: String!, $price: Int!) { updateProduct(productId: $id, input: {priceCents: $price}) { productId priceCents } }`;
+
+export function Thumb({ url, name }) {
+  const [broken, setBroken] = useState(false);
+  if (!url || broken) return <span className="thumb thumb-empty" title="Pas d'image">▢</span>;
+  return <img className="thumb" src={url} alt={name} loading="lazy" onError={() => setBroken(true)} />;
+}
+
+function ImageEditor({ product, onSaved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  async function pick(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await upload(`/v1/products/${product.productId}/image`, file);
+      onSaved();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="stack-sm">
+      <label className="btn btn-ghost small file-btn">
+        {busy ? "Envoi…" : product.imageUrl ? "Changer" : "Ajouter"}
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={busy} hidden />
+      </label>
+      {error && <span className="error small">{error.status === 503 ? "Stockage d'images indisponible." : error.message}</span>}
+    </span>
+  );
+}
 
 function PriceEditor({ product, onSaved }) {
   const [value, setValue] = useState((product.priceCents / 100).toFixed(2));
@@ -63,11 +98,12 @@ export default function CatalogPage() {
         {page?.items.length > 0 && (
           <table>
             <thead>
-              <tr><th>ID</th><th>Nom</th><th>Catégorie</th><th>Attributs (variables par catégorie)</th><th>Prix</th></tr>
+              <tr><th></th><th>ID</th><th>Nom</th><th>Catégorie</th><th>Attributs (variables par catégorie)</th><th>Prix</th></tr>
             </thead>
             <tbody>
               {page.items.map((p) => (
                 <tr key={p.productId}>
+                  <td className="row"><Thumb url={p.imageUrl} name={p.name} />{canEdit && <ImageEditor product={p} onSaved={r.reload} />}</td>
                   <td className="mono">{p.productId}</td>
                   <td>{p.name}</td>
                   <td><span className="badge">{p.category}</span></td>

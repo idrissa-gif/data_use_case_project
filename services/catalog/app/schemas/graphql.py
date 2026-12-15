@@ -7,6 +7,7 @@ from strawberry.permission import BasePermission
 from strawberry.scalars import JSON
 from strawberry.types import Info
 
+from app.core.config import get_settings
 from app.exceptions.errors import AppError
 from app.models.product import FIELDS
 
@@ -25,13 +26,17 @@ class Product:
     category: str
     price_cents: int
     attributes: JSON
+    image_url: str | None = None
     created_at: datetime | None = None
 
     @staticmethod
     def of(doc: dict | None) -> "Product | None":
         if doc is None:
             return None
-        return Product(**{k: doc.get(k) for k in FIELDS if k != "attributes"}, attributes=doc.get("attributes") or {})
+        key = doc.get("image_key")
+        url = f"{get_settings().media_prefix}/{key}" if key else None
+        return Product(**{k: doc.get(k) for k in FIELDS if k != "attributes"}, attributes=doc.get("attributes") or {},
+                       image_url=url)
 
 
 @strawberry.type

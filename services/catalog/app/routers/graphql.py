@@ -6,10 +6,11 @@ from app.repositories.product_repository import ProductRepository
 from app.schemas.graphql import schema
 from app.security.jwt import Principal, current_principal
 from app.services.catalog_service import CatalogService
+from app.storage.images import ImageStore
 
 
 def get_catalog_service() -> CatalogService:
-    return CatalogService(ProductRepository(get_products_collection()))
+    return CatalogService(ProductRepository(get_products_collection()), ImageStore())
 
 
 async def get_context(principal: Principal = Depends(current_principal),
