@@ -38,6 +38,7 @@ export default function Login({ onLogin }) {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </label>
         {error && <p className="error">{error}</p>}
+        <a className="muted small" href="#shop">Vous êtes client ? Accéder à la boutique</a>
         <button className="btn btn-primary" disabled={busy}>
           {busy ? "Connexion…" : "Se connecter"}
         </button>

@@ -1,7 +1,7 @@
 # Market platform – common commands. `make help` lists them.
 SHELL := /bin/bash
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo docker-compose)
-SERVICES := auth orders inventory payments catalog
+SERVICES := auth orders inventory payments catalog chatbot
 CORE := postgres mongo kafka kafka-init kafka-exporter $(SERVICES) gateway frontend otel-collector jaeger prometheus grafana
 PY ?= python3
 VENV := .venv

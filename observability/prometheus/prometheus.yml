@@ -14,6 +14,7 @@ scrape_configs:
       - {targets: ["inventory:8000"], labels: {service: inventory}}
       - {targets: ["payments:8000"], labels: {service: payments}}
       - {targets: ["catalog:8000"], labels: {service: catalog}}
+      - {targets: ["chatbot:8000"], labels: {service: chatbot}}
 
   - job_name: gateway             # Kong prometheus plugin, exposed on the status listener
     static_configs: [{targets: ["gateway:8100"]}]
