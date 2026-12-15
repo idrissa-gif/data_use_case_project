@@ -24,8 +24,9 @@
   --shadow-lg: 0 18px 48px rgba(16, 24, 40, 0.18);
   color-scheme: light;
 }
+/* Night palette: forced with data-theme="dark", or automatic when the visitor has not chosen and the system is dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0e1320;
     --surface: #161c2c;
     --surface-2: #1b2234;
@@ -47,6 +48,28 @@
     --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1320;
+  --surface: #161c2c;
+  --surface-2: #1b2234;
+  --border: #283148;
+  --text: #e8ecf5;
+  --muted: #94a0b8;
+  --accent: #7c83ff;
+  --accent-hover: #9097ff;
+  --accent-soft: #252b52;
+  --ok: #3ccf91;
+  --ok-soft: #12291f;
+  --warn: #f0b04a;
+  --warn-soft: #2e2512;
+  --danger: #ff7a85;
+  --danger-soft: #3a1a1f;
+  --side: #0a0e19;
+  --side-hover: #151b2c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -249,7 +272,7 @@ input.price { width: 90px; }
 .auth-hero ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 12px; color: rgba(255, 255, 255, 0.92); }
 .auth-hero li { display: flex; align-items: center; gap: 12px; }
 .auth-hero li span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); }
-.auth-panel { display: grid; place-items: center; padding: 32px; background: var(--bg); }
+.auth-panel { position: relative; display: grid; place-items: center; padding: 32px; background: var(--bg); }
 .auth-card { width: min(410px, 100%); display: grid; gap: 16px; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); }
 .auth-card h2 { font-size: 24px; }
 .auth-card p { margin: 2px 0 0; }
@@ -388,3 +411,9 @@ input.price { width: 90px; }
   .order-card li { grid-template-columns: 1fr auto; }
   .order-card li .muted { display: none; }
 }
+
+.theme-toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-toggle:hover { background: var(--accent-soft); color: var(--accent); }
+.theme-toggle.dark { background: transparent; border-color: transparent; color: var(--side-text); width: 34px; height: 34px; }
+.theme-toggle.dark:hover { background: var(--side-hover); color: #fff; }
+.auth-theme { position: absolute; top: 18px; right: 18px; z-index: 2; }

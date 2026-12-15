@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSession, onSessionExpired, setSession } from "./api/client";
 import { ROLE_LABELS } from "./api/format";
+import ThemeToggle from "./components/ThemeToggle";
 import ChatPanel from "./components/ChatPanel";
 import Icon from "./components/icons";
 import Login from "./components/Login";
@@ -75,6 +76,7 @@ export default function App() {
             <strong>{session.username}</strong>
             <span>{ROLE_LABELS[session.role] || session.role}</span>
           </div>
+          <ThemeToggle className="dark" />
           <button className="icon-btn dark" title="Déconnexion" aria-label="Déconnexion" onClick={() => { setSession(null); setLocalSession(null); }}>
             <Icon name="logout" />
           </button>

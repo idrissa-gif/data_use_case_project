@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { login } from "../api/client";
 import Icon from "./icons";
+import ThemeToggle from "./ThemeToggle";
 
 const DEMO = [
   ["admin", "Administrateur"],
@@ -43,6 +44,7 @@ export default function Login({ onLogin }) {
       </section>
 
       <section className="auth-panel">
+        <span className="auth-theme"><ThemeToggle /></span>
         <form className="auth-card" onSubmit={submit}>
           <div>
             <h2>Connexion</h2>

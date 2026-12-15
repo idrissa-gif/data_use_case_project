@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ChatPanel from "../../components/ChatPanel";
 import Icon from "../../components/icons";
+import ThemeToggle from "../../components/ThemeToggle";
 import AuthDialog from "./AuthDialog";
 import CartDrawer from "./CartDrawer";
 import MyOrders from "./MyOrders";
@@ -43,6 +44,7 @@ export default function ShopPage() {
           <button className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}><Icon name="orders" size={16} /> Mes commandes</button>
         </nav>
         <div className="shop-actions">
+          <ThemeToggle />
           <button className={`btn ${chatOpen ? "btn-soft" : ""}`} onClick={() => setChatOpen(!chatOpen)} aria-pressed={chatOpen} title={chatOpen ? "Masquer l'assistant" : "Afficher l'assistant"}>
             <Icon name="chat" size={16} /> <span className="hide-sm">Assistant</span>
           </button>
