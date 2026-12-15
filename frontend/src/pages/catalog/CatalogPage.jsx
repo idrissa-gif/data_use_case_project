@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getSession, gql, upload } from "../../api/client";
 import { money } from "../../api/format";
 import { usePolling } from "../../api/hooks";
-import { Card, Empty, ErrorBox, Loading } from "../../components/ui";
+import { Card, Empty, ErrorBox, Loading, Thumb } from "../../components/ui";
 
 const SEARCH = `query($category: String, $search: String, $offset: Int) {
   products(category: $category, search: $search, limit: 25, offset: $offset) {
@@ -11,12 +11,6 @@ const SEARCH = `query($category: String, $search: String, $offset: Int) {
   categories
 }`;
 const UPDATE_PRICE = `mutation($id: String!, $price: Int!) { updateProduct(productId: $id, input: {priceCents: $price}) { productId priceCents } }`;
-
-export function Thumb({ url, name }) {
-  const [broken, setBroken] = useState(false);
-  if (!url || broken) return <span className="thumb thumb-empty" title="Pas d'image">▢</span>;
-  return <img className="thumb" src={url} alt={name} loading="lazy" onError={() => setBroken(true)} />;
-}
 
 function ImageEditor({ product, onSaved }) {
   const [busy, setBusy] = useState(false);
@@ -103,7 +97,7 @@ export default function CatalogPage() {
             <tbody>
               {page.items.map((p) => (
                 <tr key={p.productId}>
-                  <td className="row"><Thumb url={p.imageUrl} name={p.name} />{canEdit && <ImageEditor product={p} onSaved={r.reload} />}</td>
+                  <td><div className="row nowrap"><Thumb url={p.imageUrl} name={p.name} />{canEdit && <ImageEditor product={p} onSaved={r.reload} />}</div></td>
                   <td className="mono">{p.productId}</td>
                   <td>{p.name}</td>
                   <td><span className="badge">{p.category}</span></td>

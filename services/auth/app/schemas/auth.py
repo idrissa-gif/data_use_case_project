@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Role = Literal["admin", "catalog_manager", "analyst", "logistics", "service_account"]
+Role = Literal["admin", "catalog_manager", "analyst", "logistics", "service_account", "customer"]
 
 
 class LoginRequest(BaseModel):
@@ -17,6 +17,13 @@ class TokenResponse(BaseModel):
     expires_in: int
     role: Role
     username: str
+    full_name: str | None = None
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
 
 
 class Me(BaseModel):

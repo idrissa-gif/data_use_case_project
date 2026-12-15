@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ALERT_LABELS, STATUS_LABELS, dateTime } from "../api/format";
 
 export function Card({ title, actions, children, className = "" }) {
@@ -73,4 +74,11 @@ export function AlertList({ alerts }) {
       ))}
     </ul>
   );
+}
+
+// Product picture with a placeholder when there is none or the image store is unreachable.
+export function Thumb({ url, name }) {
+  const [broken, setBroken] = useState(false);
+  if (!url || broken) return <span className="thumb thumb-empty" title="Pas d'image">▢</span>;
+  return <img className="thumb" src={url} alt={name} loading="lazy" onError={() => setBroken(true)} />;
 }

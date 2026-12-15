@@ -67,3 +67,23 @@ def test_disabled_or_demoted_user_loses_access_before_token_expiry(client, repo)
     assert r.status_code == 401 and r.json()["error"]["code"] == "stale_token"
     admin.role, admin.active = "admin", False
     assert client.get("/v1/auth/me", headers=h).json()["error"]["code"] == "account_disabled"
+
+
+def test_register_creates_a_customer_and_signs_in(client, repo):
+    r = client.post("/v1/auth/register", json={"full_name": "Ada Lovelace", "email": "Ada@Example.com", "password": "correct-horse"})
+    assert r.status_code == 201
+    body = r.json()
+    assert body["role"] == "customer" and body["username"] == "ada@example.com" and body["full_name"] == "Ada Lovelace"
+    import jwt as pyjwt
+    claims = pyjwt.decode(body["access_token"], "test-secret", algorithms=["HS256"], issuer="market-auth")
+    assert claims["role"] == "customer" and claims["cid"] >= 1_000_000 and claims["name"] == "Ada Lovelace"
+    assert client.post("/v1/auth/login", json={"username": "ada@example.com", "password": "correct-horse"}).status_code == 200
+
+
+def test_register_cannot_pick_a_role_and_rejects_duplicates_and_weak_input(client):
+    ok = {"full_name": "Bob Stone", "email": "bob.s@example.com", "password": "correct-horse"}
+    r = client.post("/v1/auth/register", json={**ok, "role": "admin"})
+    assert r.status_code == 201 and r.json()["role"] == "customer"
+    assert client.post("/v1/auth/register", json=ok).status_code == 409
+    assert client.post("/v1/auth/register", json={**ok, "email": "nope"}).status_code == 422
+    assert client.post("/v1/auth/register", json={**ok, "email": "x@y.io", "password": "short"}).status_code == 422

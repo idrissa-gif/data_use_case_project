@@ -15,15 +15,25 @@ class ImageStore:
         s = get_settings()
         self.http = httpx.Client(base_url=s.images_store_url.rstrip("/"), transport=transport,
                                  auth=(s.images_store_user, s.images_store_password),
-                                 timeout=httpx.Timeout(10.0, connect=3.0))
+                                 timeout=httpx.Timeout(10.0, connect=3.0),
+                                 # Uploads are rare and the path crosses an SSH tunnel: a kept-alive connection
+                                 # that went stale while idle would hang the next upload, so never reuse one.
+                                 limits=httpx.Limits(max_keepalive_connections=0))
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
-        try:
-            r = self.http.put(f"/{key}", content=data, headers={"Content-Type": content_type})
-            r.raise_for_status()
-        except Exception as exc:   # tunnel down, wrong password, disk full...
-            log.warning("image upload failed: %s", exc)
-            raise UpstreamUnavailable("image storage unavailable") from exc
+        last: Exception | None = None
+        for attempt in (1, 2):   # PUT of the same bytes under the same name is idempotent, so one retry is safe
+            try:
+                r = self.http.put(f"/{key}", content=data, headers={"Content-Type": content_type})
+                r.raise_for_status()
+                return
+            except httpx.TransportError as exc:   # tunnel hiccup: try once more
+                last = exc
+            except Exception as exc:              # wrong password, disk full...: retrying will not help
+                last = exc
+                break
+        log.warning("image upload failed: %s", last)
+        raise UpstreamUnavailable("image storage unavailable") from last
 
     def delete(self, key: str) -> None:
         try:

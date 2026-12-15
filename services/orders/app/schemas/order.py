@@ -16,6 +16,11 @@ class OrderCreate(BaseModel):
     items: list[OrderLineIn] = Field(min_length=1, max_length=100)
 
 
+class ShopOrderCreate(BaseModel):
+    """What a signed-in customer sends: the customer is the token's owner, never a field of the request."""
+    items: list[OrderLineIn] = Field(min_length=1, max_length=50)
+
+
 class OrderLineOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     line_no: int

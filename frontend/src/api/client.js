@@ -31,19 +31,22 @@ export function setSession(s) {
   }
 }
 
-export async function api(path, { method = "GET", body, headers = {} } = {}) {
+// `token` overrides the staff session: a string sends that bearer token (the shop customer's), null sends none.
+export async function api(path, { method = "GET", body, headers = {}, ...opts } = {}) {
+  const own = "token" in opts;
+  const token = own ? opts.token : session?.token;
   const res = await fetch(path, {
     method,
     headers: {
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const isJson = (res.headers.get("content-type") || "").includes("json");
   const data = isJson ? await res.json() : null;
-  if (res.status === 401 && session && !path.endsWith("/login")) {
+  if (res.status === 401 && session && !own && !path.endsWith("/login")) {
     setSession(null);
     onExpired();
   }

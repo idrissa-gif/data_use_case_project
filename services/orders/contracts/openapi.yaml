@@ -222,6 +222,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/shop/orders:
+    post:
+      tags:
+      - shop
+      summary: Place an order for the signed-in customer (same Saga as /v1/orders)
+      operationId: place_my_order_v1_shop_orders_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 100
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopOrderCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderOut'
+        '200':
+          description: 'Idempotent replay: order already created with this key'
+        '409':
+          description: insufficient_stock
+        '503':
+          description: a downstream service is down
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - shop
+      summary: My orders, newest first
+      operationId: my_orders_v1_shop_orders_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderOut'
+                title: Response My Orders V1 Shop Orders Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     CustomerOut:
@@ -405,6 +480,21 @@ components:
       - status
       - total_cents
       title: OrderSummary
+    ShopOrderCreate:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/OrderLineIn'
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: Items
+      type: object
+      required:
+      - items
+      title: ShopOrderCreate
+      description: 'What a signed-in customer sends: the customer is the token''s
+        owner, never a field of the request.'
     ValidationError:
       properties:
         loc:

@@ -9,7 +9,8 @@ import unicodedata
 from dataclasses import dataclass, field
 
 PRODUCT_ID = re.compile(r"\bp\d{3,5}\b", re.I)
-ORDER_ID = re.compile(r"\bord[-_ ]?\d+\b", re.I)
+# Dataset orders are ORD-<digits>; orders placed through the platform are ORD-<12 hex characters>.
+ORDER_ID = re.compile(r"\bord[-_ ]?(?:\d+|[0-9a-f]{12})\b", re.I)
 NUMBER = re.compile(r"\b\d{1,9}\b")
 PRICE_MAX = re.compile(r"(?:moins de|max(?:imum)?|under|below|inferieur(?:e)? a|<=?)\s*(\d+(?:[.,]\d+)?)")
 PRICE_MIN = re.compile(r"(?:plus de|min(?:imum)?|over|above|superieur(?:e)? a|>=?)\s*(\d+(?:[.,]\d+)?)")
@@ -26,6 +27,23 @@ the a an of for to in on with and or is are do you have show me find looking loo
 suggest suggestions suggestion please some any what which under below over above max min
 catalogue catalog prix tarif cout combien cher bonjour salut hello hi
 """.split())
+
+
+# The catalogue is in English; shoppers write French. Map the common words (accents already stripped).
+FR_EN = {
+    "tasse": "mug", "tasses": "mug", "mugs": "mug", "bougie": "candle", "bougies": "candle",
+    "coeur": "heart", "coeurs": "heart", "sac": "bag", "sacs": "bag", "boite": "box", "boites": "box",
+    "verre": "glass", "verres": "glass", "assiette": "plate", "assiettes": "plates", "bol": "bowl",
+    "bols": "bowl", "cadeau": "gift", "cadeaux": "gift", "papier": "paper", "carte": "card",
+    "cartes": "card", "noel": "christmas", "rouge": "red", "bleu": "blue", "bleue": "blue",
+    "blanc": "white", "blanche": "white", "noir": "black", "noire": "black", "rose": "pink",
+    "vert": "green", "verte": "green", "argent": "silver", "bois": "wooden", "metal": "metal",
+    "ceramique": "ceramic", "cuisine": "kitchen", "maison": "home", "jardin": "garden",
+    "jouet": "toy", "jouets": "toy", "lampe": "light", "lumiere": "light", "cadre": "frame",
+    "horloge": "clock", "theiere": "teapot", "the": "tea", "fleur": "flower", "fleurs": "flower",
+    "oiseau": "bird", "stylo": "pen", "stylos": "pen", "crayon": "pencil", "serviette": "napkin",
+    "serviettes": "napkins", "vintage": "vintage", "anniversaire": "birthday", "fete": "party",
+}
 
 
 def _norm(text: str) -> str:
@@ -68,7 +86,7 @@ def parse(message: str, mode: str) -> Intent:
 
 
 def _order_id(match) -> str:
-    return "ORD-" + re.sub(r"\D", "", match.group(0))
+    return "ORD-" + re.sub(r"^ord[-_ ]?", "", match.group(0), flags=re.I).upper()
 
 
 def _detect(t: str, pid, oid) -> Intent:
@@ -97,7 +115,7 @@ def _detect(t: str, pid, oid) -> Intent:
     if re.fullmatch(r"\s*(bonjour|salut|hello|hi|coucou|bonsoir|hey)[ !.]*", t):
         return Intent("greeting")
     words = [w for w in re.findall(r"[a-z][a-z'-]+", t) if w not in STOPWORDS and len(w) > 2]
-    p: dict = {"keywords": words[:4]}
+    p: dict = {"keywords": [FR_EN.get(w, w) for w in words[:4]]}
     mx, mn = PRICE_MAX.search(t), PRICE_MIN.search(t)
     if mx:
         p["max_cents"] = _euros_to_cents(mx.group(1))

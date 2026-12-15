@@ -14,7 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.core.config import get_settings
 from app.exceptions.errors import Forbidden, Unauthorized
 
-ROLES = ("admin", "catalog_manager", "analyst", "logistics", "service_account")
+ROLES = ("admin", "catalog_manager", "analyst", "logistics", "service_account", "customer")
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -23,12 +23,14 @@ class Principal:
     subject: str
     role: str
     token: str
+    customer_id: int | None = None      # `cid` claim, only present in customer tokens
+    name: str | None = None
 
 
-def issue_token(subject: str, role: str, ttl_seconds: int | None = None) -> str:
+def issue_token(subject: str, role: str, ttl_seconds: int | None = None, extra: dict | None = None) -> str:
     s = get_settings()
     now = int(time.time())
-    claims = {"sub": subject, "role": role, "iss": s.jwt_issuer, "iat": now,
+    claims = {**(extra or {}), "sub": subject, "role": role, "iss": s.jwt_issuer, "iat": now,
               "exp": now + (ttl_seconds or s.jwt_ttl_seconds)}
     return jwt.encode(claims, s.jwt_secret, algorithm="HS256")
 
@@ -50,7 +52,9 @@ def current_principal(creds: HTTPAuthorizationCredentials | None = Depends(_bear
     claims = decode_token(creds.credentials)
     if claims["role"] not in ROLES:
         raise Forbidden("unknown role")
-    return Principal(subject=str(claims["sub"]), role=claims["role"], token=creds.credentials)
+    cid = claims.get("cid")
+    return Principal(subject=str(claims["sub"]), role=claims["role"], token=creds.credentials,
+                     customer_id=cid if isinstance(cid, int) and cid > 0 else None, name=claims.get("name"))
 
 
 def require_roles(*roles: str):

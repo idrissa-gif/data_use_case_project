@@ -21,6 +21,9 @@ class FakeRepo:
         self.orders, self.lines, self.keys = {}, {}, {}
         self.customers = {1: Customer(id=1, email="a@example.com", full_name="Customer 1")}
 
+    def ensure_customer(self, cid, email, full_name):
+        self.customers.setdefault(cid, Customer(id=cid, email=email, full_name=full_name))
+
     def customer_exists(self, cid):
         return cid in self.customers
 
@@ -48,7 +51,8 @@ class FakeRepo:
         return self.lines.get(oid, [])
 
     def search(self, customer_id, status, limit, offset):
-        return [o for o in self.orders.values() if not status or o.status == status][offset:offset + limit]
+        return [o for o in self.orders.values() if (not status or o.status == status)
+                and (not customer_id or o.customer_id == customer_id)][offset:offset + limit]
 
     def stats(self, hours):
         by = {}
@@ -119,6 +123,11 @@ def client(deps):
     app.dependency_overrides[get_order_service] = lambda: OrderService(**deps)
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def customer_headers(cid=1_000_001, name="Ada Lovelace", key="key-00000001", sub="ada@example.com"):
+    token = issue_token(sub, "customer", extra={"cid": cid, "name": name})
+    return {"Authorization": f"Bearer {token}", "Idempotency-Key": key}
 
 
 def headers(role="service_account", key="key-00000001"):
