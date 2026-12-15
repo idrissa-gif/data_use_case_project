@@ -45,5 +45,9 @@ class ProductRepository:
         return self.col.find_one_and_update({"product_id": product_id}, {"$set": changes},
                                             projection=PROJECTION, return_document=ReturnDocument.AFTER)
 
+    def unset(self, product_id: str, field: str) -> dict | None:
+        return self.col.find_one_and_update({"product_id": product_id}, {"$unset": {field: ""}},
+                                            projection=PROJECTION, return_document=ReturnDocument.AFTER)
+
     def delete(self, product_id: str) -> bool:
         return self.col.delete_one({"product_id": product_id}).deleted_count == 1

@@ -14,6 +14,14 @@ class Settings(BaseSettings):
     mongo_catalog_user: str = "catalog_svc"
     mongo_catalog_password: str = ""
 
+    # Product images live on another machine (a small nginx WebDAV store, reached through an SSH tunnel, see
+    # scripts/image-store). Reads are public; PUT/DELETE need this user.
+    images_store_url: str = "http://host.docker.internal:9000"
+    images_store_user: str = ""
+    images_store_password: str = ""
+    image_max_bytes: int = 900_000          # the gateway refuses request bodies over 1 MB
+    media_prefix: str = "/media"            # nginx serves the bucket (read-only) under this path
+
     jwt_secret: str
     jwt_issuer: str = "market-auth"
     jwt_ttl_seconds: int = 900  # short-lived: a disabled user loses access within 15 min

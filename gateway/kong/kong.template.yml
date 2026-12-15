@@ -23,7 +23,7 @@ plugins:
   - name: cors
     config:
       origins: ["http://localhost:3000"]
-      methods: [GET, POST, PATCH, OPTIONS]
+      methods: [GET, POST, PATCH, DELETE, OPTIONS]
       headers: [Authorization, Content-Type, Idempotency-Key, X-Request-ID]
       exposed_headers: [X-Request-ID, RateLimit-Remaining]
       max_age: 600
@@ -125,7 +125,7 @@ services:
     retries: 1
     routes:
       - name: catalog
-        paths: [/v1/graphql]
+        paths: [/v1/graphql, /v1/products]
         strip_path: false
         plugins:
           - name: jwt

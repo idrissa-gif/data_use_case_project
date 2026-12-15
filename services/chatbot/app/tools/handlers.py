@@ -6,8 +6,8 @@ from app.tools.clients import Caller, Downstream
 
 PRODUCTS = """query($category: String, $search: String, $min: Int, $max: Int, $limit: Int!) {
   products(category: $category, search: $search, minPrice: $min, maxPrice: $max, limit: $limit) {
-    total items { productId name category priceCents attributes } } }"""
-PRODUCT = "query($id: String!) { product(productId: $id) { productId name category priceCents attributes } }"
+    total items { productId name category priceCents attributes imageUrl } } }"""
+PRODUCT = "query($id: String!) { product(productId: $id) { productId name category priceCents attributes imageUrl } }"
 CATEGORIES = "query { categories }"
 
 
@@ -17,7 +17,7 @@ def _eur(cents: int) -> str:
 
 def _product(p: dict) -> dict:
     return {"id": p["productId"], "name": p["name"], "category": p["category"], "price": _eur(p["priceCents"]),
-            "attributes": p.get("attributes") or {}}
+            "attributes": p.get("attributes") or {}, "image": p.get("imageUrl")}
 
 
 class Tools:

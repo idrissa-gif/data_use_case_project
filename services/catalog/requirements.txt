@@ -13,3 +13,4 @@ setuptools==75.1.0  # pkg_resources, needed by the OTel instrumentations (absent
 pymongo==4.8.0
 strawberry-graphql[fastapi]==0.243.1
 graphql-core==3.2.5
+python-multipart==0.0.12

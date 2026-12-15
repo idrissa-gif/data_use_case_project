@@ -54,6 +54,23 @@ export async function api(path, { method = "GET", body, headers = {} } = {}) {
   return data;
 }
 
+// Multipart upload (the browser sets the boundary, so no Content-Type header here).
+export async function upload(path, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(path, { method: "POST", headers: session ? { Authorization: `Bearer ${session.token}` } : {}, body: form });
+  const data = (res.headers.get("content-type") || "").includes("json") ? await res.json() : null;
+  if (res.status === 401 && session) {
+    setSession(null);
+    onExpired();
+  }
+  if (!res.ok) {
+    const err = data?.error || {};
+    throw new ApiError(res.status, err.code || "http_error", err.message || res.statusText, err.details);
+  }
+  return data;
+}
+
 export async function gql(query, variables = {}) {
   const data = await api("/v1/graphql", { method: "POST", body: { query, variables } });
   if (data.errors?.length) {

@@ -23,6 +23,8 @@ account loses access to them at once; elsewhere the 15-minute token lifetime bou
 | `GET /v1/orders`, `GET /v1/orders/{id}` | ✓ | | ✓ | ✓ | ✓ |
 | `GET /v1/orders/stats` | ✓ | | ✓ | ✓ | |
 | `GET /v1/customers` (no e-mail returned) | ✓ | | ✓ | | ✓ |
+| `POST/DELETE /v1/products/{id}/image` (product picture) | ✓ | ✓ | | | |
+| `GET /media/<file>` (pictures, through the frontend, public) | public | | | | |
 | `GET /v1/inventory` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `PATCH /v1/inventory/{product}/{warehouse}` (delivery / correction) | ✓ | | | ✓ | |
 | `POST /v1/inventory/reservations[/{order}/release\|commit]` (Saga) | ✓ | | | | ✓ |

@@ -12,7 +12,8 @@ catalog.createCollection('products', {
       name:        { bsonType: 'string' },
       category:    { enum: ['home', 'kitchen', 'stationery', 'toys', 'garden', 'gifts'] },
       price_cents: { bsonType: ['int', 'long'], minimum: 0 },
-      attributes:  { bsonType: 'object' }
+      attributes:  { bsonType: 'object' },
+      image_key:   { bsonType: 'string' }   // file name in the image store (optional)
     }
   } }
 });

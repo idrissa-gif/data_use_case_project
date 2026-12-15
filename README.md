@@ -90,7 +90,7 @@ flowchart TB
 | orders | REST `/v1/orders`, `/v1/customers`, `/v1/orders/stats` | PostgreSQL schema `orders` | catalog, inventory, payments |
 | inventory | REST `/v1/inventory`, `/v1/warehouses`, `/v1/alerts`, `/v1/inventory-projections` | PostgreSQL schemas `inventory` (+ read `analytics`) | – |
 | payments | REST `/v1/payments` (refuses > 200 €) | PostgreSQL schema `payments` | – |
-| catalog | GraphQL `/v1/graphql` | MongoDB `catalog` | – |
+| catalog | GraphQL `/v1/graphql`, REST `/v1/products/{id}/image` (pictures) | MongoDB `catalog` + remote image store | – |
 | auth | REST `/v1/auth`, `/v1/admin` | PostgreSQL schema `auth` | – |
 | chatbot | REST `/v1/chat` (staff, JWT), `/v1/chat/shop` (customers, public) | none (read-only, Hugging Face model) | catalog, orders, inventory |
 
@@ -103,6 +103,20 @@ customers (`/v1/chat/shop`, public, read-only). Rules pick the intent and call t
 model (`Qwen/Qwen2.5-0.5B-Instruct`, CPU) phrases the answer from the returned facts, with a template fallback if it
 is not loaded, too slow, or states a number that is not in the data. First start downloads the model (~1 GB) into the
 `hf_models` volume; `CHAT_LLM_ENABLED=false` disables it. To use another machine's GPU through Ollama set `CHAT_BACKEND=ollama`, `OLLAMA_URL` and `OLLAMA_MODEL` in `.env` (private network only). With a local NVIDIA GPU (4 GB is enough for the 1.5B model), add the override: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build chatbot`. UI tab "Assistant". See ADR-005.
+
+### Product pictures
+
+Pictures are stored on another machine (a teammate's PC) in a small nginx file store reached through an SSH tunnel.
+Only the file name is kept in the product document; the UI loads `/media/<file>` through its own nginx. Catalog
+managers add or change a picture from the **Catalogue** tab, or in bulk with `scripts/seed_product_images.py`
+(placeholders, or real photos named `P012.jpg` with `--dir`).
+
+1. On the storage PC: `./scripts/image-store/setup-image-store.sh` (needs Docker; prints a user and password).
+2. On the platform PC: put them in `.env` (`IMAGES_STORE_USER`, `IMAGES_STORE_PASSWORD`), start the tunnel
+   (`ssh -N market-gpu`, which forwards `localhost:9000`) and restart `catalog` and `frontend`.
+3. Upload: `DEMO_USERS_PASSWORD=… python scripts/seed_product_images.py`.
+
+See ADR-006.
 
 ### Order flow (Saga)
 
@@ -233,7 +247,7 @@ integration and e2e tests.
 ## Documentation
 
 - Architecture and resilience: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
-- Decisions: [`docs/adr/`](docs/adr/) (PostgreSQL, MongoDB, lakehouse, streaming, chatbot)
+- Decisions: [`docs/adr/`](docs/adr/) (PostgreSQL, MongoDB, lakehouse, streaming, chatbot, product pictures)
 - Data models: [`docs/data-models/postgres.md`](docs/data-models/postgres.md), [`docs/data-models/mongo.md`](docs/data-models/mongo.md)
 - Security: [`docs/rbac-matrix.md`](docs/rbac-matrix.md)
 - Contracts: [`contracts/README.md`](contracts/README.md)
