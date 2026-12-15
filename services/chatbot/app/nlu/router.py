@@ -28,6 +28,23 @@ catalogue catalog prix tarif cout combien cher bonjour salut hello hi
 """.split())
 
 
+# The catalogue is in English; shoppers write French. Map the common words (accents already stripped).
+FR_EN = {
+    "tasse": "mug", "tasses": "mug", "mugs": "mug", "bougie": "candle", "bougies": "candle",
+    "coeur": "heart", "coeurs": "heart", "sac": "bag", "sacs": "bag", "boite": "box", "boites": "box",
+    "verre": "glass", "verres": "glass", "assiette": "plate", "assiettes": "plates", "bol": "bowl",
+    "bols": "bowl", "cadeau": "gift", "cadeaux": "gift", "papier": "paper", "carte": "card",
+    "cartes": "card", "noel": "christmas", "rouge": "red", "bleu": "blue", "bleue": "blue",
+    "blanc": "white", "blanche": "white", "noir": "black", "noire": "black", "rose": "pink",
+    "vert": "green", "verte": "green", "argent": "silver", "bois": "wooden", "metal": "metal",
+    "ceramique": "ceramic", "cuisine": "kitchen", "maison": "home", "jardin": "garden",
+    "jouet": "toy", "jouets": "toy", "lampe": "light", "lumiere": "light", "cadre": "frame",
+    "horloge": "clock", "theiere": "teapot", "the": "tea", "fleur": "flower", "fleurs": "flower",
+    "oiseau": "bird", "stylo": "pen", "stylos": "pen", "crayon": "pencil", "serviette": "napkin",
+    "serviettes": "napkins", "vintage": "vintage", "anniversaire": "birthday", "fete": "party",
+}
+
+
 def _norm(text: str) -> str:
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in text if not unicodedata.combining(c)).replace("’", "'")
@@ -97,7 +114,7 @@ def _detect(t: str, pid, oid) -> Intent:
     if re.fullmatch(r"\s*(bonjour|salut|hello|hi|coucou|bonsoir|hey)[ !.]*", t):
         return Intent("greeting")
     words = [w for w in re.findall(r"[a-z][a-z'-]+", t) if w not in STOPWORDS and len(w) > 2]
-    p: dict = {"keywords": words[:4]}
+    p: dict = {"keywords": [FR_EN.get(w, w) for w in words[:4]]}
     mx, mn = PRICE_MAX.search(t), PRICE_MIN.search(t)
     if mx:
         p["max_cents"] = _euros_to_cents(mx.group(1))

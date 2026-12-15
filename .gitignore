@@ -22,3 +22,6 @@ frontend/dist/
 # local test artefacts
 .playwright-mcp/
 .venv/
+
+# local backups of the env file (contain secrets)
+.env.bak*

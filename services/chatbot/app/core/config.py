@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     catalog_url: str = "http://catalog:8000"
     orders_url: str = "http://orders:8000"
     inventory_url: str = "http://inventory:8000"
-    http_timeout_seconds: float = 4.0
+    http_timeout_seconds: float = 8.0
 
     # Hugging Face model. Small instruct model so it runs on CPU next to the rest of the platform.
     llm_enabled: bool = True

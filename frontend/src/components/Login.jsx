@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { login } from "../api/client";
+import Icon from "./icons";
 
-const DEMO = ["admin", "analyst", "logistics", "catalog"];
+const DEMO = [
+  ["admin", "Administrateur"],
+  ["analyst", "Analyste"],
+  ["logistics", "Logistique"],
+  ["catalog", "Catalogue"],
+];
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,30 +30,52 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <main className="login">
-      <form className="card login-card" onSubmit={submit}>
-        <div className="brand brand-lg">
-          <span className="logo">M</span> Market
-        </div>
-        <p className="muted">Gestion intelligente des stocks</p>
-        <label>
-          Utilisateur
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
-        </label>
-        <label>
-          Mot de passe
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <a className="muted small" href="#shop">Vous êtes client ? Accéder à la boutique</a>
-        <button className="btn btn-primary" disabled={busy}>
-          {busy ? "Connexion…" : "Se connecter"}
-        </button>
-        <p className="muted small">
-          Comptes de démo : {DEMO.map((u) => <code key={u}>{u}</code>).reduce((a, b) => [a, " ", b])} (mot de passe :
-          <code>DEMO_USERS_PASSWORD</code> du fichier .env)
-        </p>
-      </form>
+    <main className="auth">
+      <section className="auth-hero">
+        <div className="brand brand-lg"><span className="logo">M</span> Market</div>
+        <h1>Gardez toujours le bon stock, au bon endroit.</h1>
+        <p>Suivi des commandes en temps réel, alertes de rupture et un assistant qui répond à vos questions sur les données de la plateforme.</p>
+        <ul>
+          <li><span>◔</span> Alertes de rupture calculées en continu</li>
+          <li><span>▣</span> Catalogue, stocks et entrepôts réunis</li>
+          <li><span>✦</span> Assistant intégré, avec l'historique de vos questions</li>
+        </ul>
+      </section>
+
+      <section className="auth-panel">
+        <form className="auth-card" onSubmit={submit}>
+          <div>
+            <h2>Connexion</h2>
+            <p className="muted">Espace équipe</p>
+          </div>
+          <label>
+            Utilisateur
+            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+          </label>
+          <label>
+            Mot de passe
+            <span className="password">
+              <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+              <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
+                <Icon name={show ? "eyeoff" : "eye"} />
+              </button>
+            </span>
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+
+          <div className="demo">
+            <span className="muted small">Comptes de démonstration</span>
+            <div>
+              {DEMO.map(([u, label]) => (
+                <button type="button" key={u} className={`chip ${username === u ? "chip-on" : ""}`} onClick={() => setUsername(u)} title={label}>{u}</button>
+              ))}
+            </div>
+            <span className="muted small">Mot de passe : <code>DEMO_USERS_PASSWORD</code> du fichier .env</span>
+          </div>
+          <a className="shop-link" href="#shop"><Icon name="store" size={16} /> Vous êtes client ? Accéder à la boutique</a>
+        </form>
+      </section>
     </main>
   );
 }

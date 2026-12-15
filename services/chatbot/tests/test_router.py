@@ -31,3 +31,12 @@ def test_staff_order_lookup_needs_no_customer_id():
 
 def test_price_filter_in_cents():
     assert parse("mug à moins de 9,50 euros", "customer").params["max_cents"] == 950
+
+
+def test_french_words_are_mapped_to_catalogue_english():
+    from app.nlu.router import parse
+
+    intent = parse("Une tasse à moins de 10 euros", "shop")
+    assert intent.name == "search"
+    assert intent.params["keywords"] == ["mug"]
+    assert intent.params["max_cents"] == 1000
