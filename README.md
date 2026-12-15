@@ -80,7 +80,7 @@ flowchart TB
 | Sources | Event generator, services | Clicks, orders, payments, stock and delivery events |
 | Ingestion & streaming | Kafka (KRaft), Spark Structured Streaming | Windowed aggregates, stock-out alerts, abandoned carts; checkpointed, exactly-once |
 | Storage | PostgreSQL, MongoDB, MinIO + Delta Lake | OLTP (strong consistency) · flexible catalog · analytical lakehouse |
-| Services & APIs | Kong, auth, orders, inventory, payments, catalog | Microservices, each owning its data; REST + GraphQL, contract-first, versioned |
+| Services & APIs | Kong, auth, orders, inventory, payments, catalog, chatbot | Microservices, each owning its data; REST + GraphQL, contract-first, versioned |
 | Consumers | React frontend, BI teams | Live dashboard and API access, controlled by RBAC |
 
 ### Microservices
@@ -92,8 +92,17 @@ flowchart TB
 | payments | REST `/v1/payments` (refuses > 200 €) | PostgreSQL schema `payments` | – |
 | catalog | GraphQL `/v1/graphql` | MongoDB `catalog` | – |
 | auth | REST `/v1/auth`, `/v1/admin` | PostgreSQL schema `auth` | – |
+| chatbot | REST `/v1/chat` (staff, JWT), `/v1/chat/shop` (customers, public) | none (read-only, Hugging Face model) | catalog, orders, inventory |
 
 Rules: one PostgreSQL role per schema, no cross-service table access, no cross-service foreign keys (`product_id`/`order_id` are checked in code), prices in cents.
+
+### Chatbot
+
+`chatbot` answers in French for two audiences: staff (`/v1/chat`, uses the caller's own JWT so RBAC applies) and
+customers (`/v1/chat/shop`, public, read-only). Rules pick the intent and call the existing APIs; a Hugging Face
+model (`Qwen/Qwen2.5-0.5B-Instruct`, CPU) phrases the answer from the returned facts, with a template fallback if it
+is not loaded, too slow, or states a number that is not in the data. First start downloads the model (~1 GB) into the
+`hf_models` volume; `CHAT_LLM_ENABLED=false` disables it. To use another machine's GPU through Ollama set `CHAT_BACKEND=ollama`, `OLLAMA_URL` and `OLLAMA_MODEL` in `.env` (private network only). With a local NVIDIA GPU (4 GB is enough for the 1.5B model), add the override: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build chatbot`. UI tab "Assistant". See ADR-005.
 
 ### Order flow (Saga)
 
@@ -144,7 +153,7 @@ Gateway validates the JWT (401 otherwise); each service checks the role (403 oth
 
 ```
 contracts/       Kafka event contracts (JSON Schema) + index of all API contracts
-services/        orders, inventory, payments, catalog, auth – one folder, one FastAPI app, one schema each
+services/        orders, inventory, payments, catalog, auth, chatbot – one folder, one FastAPI app, one schema each
                  (routers / schemas / services / clients / repositories / models / security / core / exceptions,
                   contracts/ and tests/ inside every service)
 gateway/kong/    API gateway config (template + start script that injects the JWT secret)
@@ -224,7 +233,7 @@ integration and e2e tests.
 ## Documentation
 
 - Architecture and resilience: [`docs/architecture/architecture.md`](docs/architecture/architecture.md)
-- Decisions: [`docs/adr/`](docs/adr/) (PostgreSQL, MongoDB, lakehouse, streaming)
+- Decisions: [`docs/adr/`](docs/adr/) (PostgreSQL, MongoDB, lakehouse, streaming, chatbot)
 - Data models: [`docs/data-models/postgres.md`](docs/data-models/postgres.md), [`docs/data-models/mongo.md`](docs/data-models/mongo.md)
 - Security: [`docs/rbac-matrix.md`](docs/rbac-matrix.md)
 - Contracts: [`contracts/README.md`](contracts/README.md)

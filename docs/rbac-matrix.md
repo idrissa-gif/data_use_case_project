@@ -27,6 +27,8 @@ account loses access to them at once; elsewhere the 15-minute token lifetime bou
 | `PATCH /v1/inventory/{product}/{warehouse}` (delivery / correction) | ✓ | | | ✓ | |
 | `POST /v1/inventory/reservations[/{order}/release\|commit]` (Saga) | ✓ | | | | ✓ |
 | `GET /v1/warehouses`, `/v1/alerts`, `/v1/alerts/summary`, `/v1/inventory-projections` | ✓ | ✓ | ✓ | ✓ | |
+| `POST /v1/chat` (staff assistant: answers only with data the caller's own role can read) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /v1/chat/shop` (public customer assistant, 20 req/min/IP, read-only, no stock quantities, no personal data) | public | | | | |
 | `POST /v1/payments` (charge) | ✓ | | | | ✓ |
 | `GET /v1/payments`, `GET /v1/payments/{id}` | ✓ | | ✓ | | ✓ |
 

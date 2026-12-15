@@ -1,0 +1,22 @@
+# Optional: run the chatbot model on an NVIDIA GPU (needs the NVIDIA Container Toolkit; Docker Desktop on Windows/WSL2 works).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build chatbot
+# 1.5B in float16 is ~3 GB of weights, which fits a 4 GB card; answers take about a second instead of tens of seconds.
+# For a 3B model on 4 GB use a 4-bit build and add bitsandbytes (not included).
+services:
+  chatbot:
+    build:
+      context: ./services/chatbot
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu121
+    environment:
+      LLM_DEVICE: cuda
+      LLM_DTYPE: float16
+      LLM_MODEL: ${CHAT_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      LLM_TIMEOUT_SECONDS: 20
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -309,6 +309,29 @@ services:
     depends_on:
       mongo: { condition: service_healthy }
 
+  # Chatbot: a Hugging Face model (CPU) phrases answers built from the other services' APIs. First start downloads
+  # the model into the hf_models volume; until it is loaded the chat answers with templates. Not a gateway dependency.
+  chatbot:
+    <<: *service
+    build: ./services/chatbot
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: chatbot
+      LLM_ENABLED: ${CHAT_LLM_ENABLED:-true}
+      LLM_MODEL: ${CHAT_MODEL:-Qwen/Qwen2.5-0.5B-Instruct}
+      LLM_DTYPE: ${CHAT_DTYPE:-bfloat16}
+      LLM_DEVICE: ${CHAT_DEVICE:-cpu}
+      LLM_BACKEND: ${CHAT_BACKEND:-hf}              # hf | ollama (remote GPU machine)
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-phi4-mini}
+    expose: ["8000"]
+    mem_limit: 2g
+    volumes: [hf_models:/models]
+    depends_on:
+      catalog: { condition: service_healthy }
+      orders: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+
   # Single entry point. The JWT secret is injected at start-up (render-and-start.sh), never committed.
   gateway:
     image: kong:3.7
@@ -398,6 +421,7 @@ volumes:
   minio_data:
   prom_data:
   grafana_data:
+  hf_models:
 
 networks:
   market:

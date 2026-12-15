@@ -134,6 +134,33 @@ services:
               claims_to_verify: [exp]
               uri_param_names: []          # never accept a token in the URL (it would end up in logs)
               run_on_preflight: false
+  - name: chatbot
+    url: http://chatbot:8000
+    connect_timeout: 2000
+    read_timeout: 60000                # a CPU model needs a few seconds per answer
+    retries: 0                         # never replay a generation
+    routes:
+      - name: chat-staff
+        paths: [/v1/chat]
+        strip_path: false
+        plugins:
+          - name: jwt
+            config:
+              key_claim_name: iss          # token iss = consumer key below
+              claims_to_verify: [exp]
+              uri_param_names: []          # never accept a token in the URL (it would end up in logs)
+              run_on_preflight: false
+      - name: chat-shop               # public customer assistant: read-only, strictly rate limited
+        paths: [/v1/chat/shop]
+        methods: [GET, POST, OPTIONS]
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config: {minute: 20, policy: local, limit_by: ip, fault_tolerant: true}
+      - name: chat-docs               # Swagger UI + OpenAPI contract, public
+        paths: [/v1/chat/docs, /v1/chat/openapi.json]
+        methods: [GET]
+        strip_path: false
   - name: auth-health
     url: http://auth:8000/health
     routes:
@@ -167,5 +194,12 @@ services:
     routes:
       - name: catalog-health
         paths: [/v1/health/catalog]
+        methods: [GET]
+        strip_path: true
+  - name: chatbot-health
+    url: http://chatbot:8000/health
+    routes:
+      - name: chatbot-health
+        paths: [/v1/health/chatbot]
         methods: [GET]
         strip_path: true
