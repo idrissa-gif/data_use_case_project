@@ -1,6 +1,6 @@
 // Catalog database. Products come from the real-data sample (scripts/prepare_dataset.py), mounted at /seed.
 // Attributes differ per category (color, capacity_ml, min_age_years...), hence a document store.
-// product_id (P001..P300) is the link to PostgreSQL inventory.stock; no cross-store foreign key.
+// product_id (P001..P100) is the link to PostgreSQL inventory.stock; no cross-store foreign key.
 const catalog = db.getSiblingDB('catalog');
 
 catalog.createCollection('products', {
