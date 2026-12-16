@@ -1,7 +1,7 @@
 """Upload a picture for every product through the platform API (needs the image store to be reachable).
 
   python scripts/seed_product_images.py                      # generated placeholders (one colour per category)
-  python scripts/seed_product_images.py --dir ~/photos       # real pictures named P001.jpg, P012.png, P300.webp...
+  python scripts/seed_product_images.py --dir ~/photos       # real pictures named P001.jpg, P012.png, P100.webp...
 
 Environment: GATEWAY_URL (default http://localhost:8000), SEED_USER (default catalog), DEMO_USERS_PASSWORD.
 Or SEED_TOKEN (a catalog_manager JWT) instead of the password, to run this from another machine without sending the password.

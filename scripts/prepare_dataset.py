@@ -5,13 +5,17 @@ Source: https://archive.ics.uci.edu/dataset/502/online+retail+ii  (real invoices
 What it does
   1. downloads the xlsx into data/raw/ (git-ignored) if it is missing
   2. cleans it: no cancellations, no non-positive quantity/price, no missing customer, product-like stock codes only
-  3. keeps the TOP_PRODUCTS best sellers (ids P001..P300) and a seeded random sample of N_ORDERS invoices
-     from the last 12 months of the dataset, with dates shifted so the newest invoice is "now"
+  3. keeps as many best sellers as there are rows in scripts/catalog.csv and a seeded random sample of N_ORDERS
+     invoices from the last 12 months of the dataset, with dates shifted so the newest invoice is "now"
   4. writes the small sample files committed under data/sample/ (CSV / JSON), used by the DB seeds,
      the lakehouse batch ingestion and the Kafka event generator
 
-Not in the dataset, therefore generated (seeded, deterministic): product category + attributes (keyword rules),
-customer emails (the dataset is anonymised), warehouses and stock levels, payment status.
+Real, from the dataset: who bought together, quantities, dates, countries, sales ranking.
+Synthetic: product prices and attributes, customer emails, warehouses, stock levels, payment status.
+Product names and categories come from scripts/catalog.csv (the original gift-shop names were too hard to illustrate):
+each row is a real listing of the Amazon Berkeley Objects dataset (CC BY 4.0,
+https://amazon-berkeley-objects.s3.amazonaws.com/index.html), whose catalog photo
+scripts/image-store/fetch_product_photos.py downloads.
 
 Usage:  python3 scripts/prepare_dataset.py
 Needs:  pip install openpyxl
@@ -22,7 +26,6 @@ import hashlib
 import json
 import random
 import re
-import statistics
 import urllib.request
 import zipfile
 from datetime import datetime, timedelta
@@ -31,44 +34,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR, OUT_DIR = ROOT / "data" / "raw", ROOT / "data" / "sample"
 URL = "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip"
-TOP_PRODUCTS, N_ORDERS, N_WAREHOUSES, SEED = 300, 5000, 4, 42
+CATALOG = ROOT / "scripts" / "catalog.csv"
+N_ORDERS, N_WAREHOUSES, SEED = 5000, 4, 42
 
-CATEGORIES = {  # keyword -> category (first match wins)
-    "home": ["LIGHT", "LAMP", "CANDLE", "CUSHION", "FRAME", "CLOCK", "MIRROR", "VASE", "DOORMAT", "CURTAIN", "LANTERN"],
-    "kitchen": ["MUG", "CUP", "PLATE", "BOWL", "TEA", "JAR", "CAKE", "BAKING", "LUNCH", "BOTTLE", "SPOON", "TIN", "KITCHEN"],
-    "stationery": ["CARD", "PAPER", "NOTEBOOK", "PEN", "PENCIL", "WRAP", "RIBBON", "STICKER", "TAG"],
-    "toys": ["TOY", "DOLL", "GAME", "PUZZLE", "BALLOON", "PLAYING", "CHILDREN", "KIDS", "SKIPPING"],
-    "garden": ["GARDEN", "FLOWER", "BIRD", "PLANT", "WATERING", "HERB"],
-}
-COLORS = ["RED", "BLUE", "GREEN", "PINK", "WHITE", "BLACK", "YELLOW", "IVORY", "PURPLE", "ORANGE", "SILVER", "GOLD"]
+def load_catalog():
+    """Curated everyday products, each tied to an Amazon Berkeley Objects listing. Row order = best-seller rank."""
+    def value(v):
+        if v in ("true", "false"):
+            return v == "true"
+        return float(v) if re.fullmatch(r"\d+\.\d+", v) else int(v) if v.isdigit() else v
 
-
-def category(desc):
-    for cat, kws in CATEGORIES.items():
-        if any(k in desc for k in kws):
-            return cat
-    return "gifts"
-
-
-def attributes(desc, cat, rng):
-    """Heterogeneous attributes per category (the reason the catalog lives in MongoDB)."""
-    attrs = {}
-    color = next((c.lower() for c in COLORS if c in desc), None)
-    if color:
-        attrs["color"] = color
-    if cat == "home":
-        attrs.update(material=rng.choice(["wood", "metal", "glass", "fabric"]), height_cm=rng.randint(8, 60))
-    elif cat == "kitchen":
-        attrs.update(capacity_ml=rng.choice([200, 250, 330, 500, 1000]), dishwasher_safe=rng.random() < 0.7)
-    elif cat == "stationery":
-        attrs.update(pack_size=rng.choice([1, 6, 10, 12, 20]), recycled=rng.random() < 0.5)
-    elif cat == "toys":
-        attrs.update(min_age_years=rng.choice([3, 5, 8, 12]), battery_required=rng.random() < 0.2)
-    elif cat == "garden":
-        attrs.update(weatherproof=True, weight_g=rng.randint(100, 3000))
-    else:
-        attrs.update(gift_wrap=rng.random() < 0.5)
-    return attrs
+    with open(CATALOG, newline="") as f:
+        return [{"name": r["name"], "category": r["category"], "price_cents": int(r["price_cents"]),
+                 "abo_item_id": r["abo_item_id"], "abo_image": r["abo_image"],
+                 "attributes": {k: value(v) for k, v in (a.split("=") for a in r["attributes"].split(";") if a)}}
+                for r in csv.DictReader(f)]
 
 
 def fetch():
@@ -111,8 +91,10 @@ def main():
     qty_by_code = collections.Counter()
     for l in lines:
         qty_by_code[l[1]] += l[3]
-    top = [c for c, _ in qty_by_code.most_common(TOP_PRODUCTS)]
+    catalog = load_catalog()
+    top = [c for c, _ in qty_by_code.most_common(len(catalog))]
     pid = {code: "P%03d" % (i + 1) for i, code in enumerate(top)}
+    price_of = {code: item["price_cents"] for code, item in zip(top, catalog)}
 
     recent = [l for l in lines if l[4] >= cutoff and l[1] in pid]
     by_inv = collections.defaultdict(list)
@@ -121,19 +103,8 @@ def main():
     chosen = sorted(rng.sample(sorted(by_inv), min(N_ORDERS, len(by_inv))))
     shift = datetime.now().replace(microsecond=0) - max_ts
 
-    # products
-    desc_of, prices = {}, collections.defaultdict(list)
-    for l in lines:
-        if l[1] in pid:
-            desc_of.setdefault(l[1], l[2])
-            prices[l[1]].append(l[5])
-    products = []
-    for code in top:
-        d = desc_of[code]
-        cat = category(d)
-        products.append({"product_id": pid[code], "name": d.title(), "category": cat,
-                         "price_cents": int(round(statistics.median(prices[code]) * 100)),
-                         "attributes": attributes(d, cat, rng), "source_stock_code": code})
+    # products: the best seller of the dataset becomes the first catalog row, and so on
+    products = [{"product_id": pid[code], **item} for code, item in zip(top, catalog)]
 
     # orders / items / customers / payments
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -143,10 +114,9 @@ def main():
         ls = by_inv[inv]
         agg = collections.OrderedDict()
         for l in ls:                                  # merge duplicate lines of the same product
-            q, p = agg.get(l[1], (0, l[5]))
-            agg[l[1]] = (q + l[3], p)
+            agg[l[1]] = agg.get(l[1], 0) + l[3]
         ts = ls[0][4] + shift
-        total = sum(q * int(round(p * 100)) for q, p in agg.values())
+        total = sum(q * price_of[code] for code, q in agg.items())
         cid = ls[0][6]
         customers.setdefault(cid, ls[0][7])
         age_days = (now - ts).days
@@ -154,12 +124,12 @@ def main():
         status = "payment_failed" if r < 0.06 else ("delivered" if age_days > 7 else ("preparing" if r < 0.5 else "paid"))
         oid = "ORD-" + inv
         orders.append([oid, cid, status, total, ts.isoformat(sep=" ")])
-        for n, (code, (q, p)) in enumerate(agg.items(), 1):
-            items.append([oid, n, pid[code], q, int(round(p * 100))])
+        for n, (code, q) in enumerate(agg.items(), 1):
+            items.append([oid, n, pid[code], q, price_of[code]])
         payments.append([oid, total, "failed" if status == "payment_failed" else "paid",
                          "card_declined" if status == "payment_failed" else "", ts.isoformat(sep=" ")])
-        baskets.append({"customer_id": cid, "items": [{"product_id": pid[c], "quantity": q, "unit_cents": int(round(p * 100))}
-                                                       for c, (q, p) in agg.items()]})
+        baskets.append({"customer_id": cid, "items": [{"product_id": pid[c], "quantity": q, "unit_cents": price_of[c]}
+                                                       for c, q in agg.items()]})
 
     # customers (dataset is anonymised: emails are synthetic, which is exactly the PII the staging zone pseudonymises)
     cust_rows = [[cid, f"customer{cid}@example.com", f"Customer {cid}", country] for cid, country in sorted(customers.items())]
